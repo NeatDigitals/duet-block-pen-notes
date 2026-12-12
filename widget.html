@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:transparent}
+body{cursor:pointer;-webkit-user-select:none;user-select:none}
+#root{height:100%}
+.w{height:100%;display:flex;gap:14px;padding:12px 14px;align-items:center}
+.th{flex:none;height:100%;aspect-ratio:1/1.414;border-radius:10px;background:#1c1c1f center top/cover no-repeat;border:1px solid var(--line)}
+.th.light{background-color:#fbfaf6}
+.txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.k{font-size:12px;color:var(--muted)}
+.t{font-size:18px;font-weight:650;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.d{font-size:13px;color:var(--text-2)}
+.more{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.more div{font-size:13.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more span{color:var(--muted);margin-left:6px;font-size:12px}
+.empty{height:100%;display:flex;flex-direction:column;justify-content:center;padding:14px 16px;gap:4px}
+.empty b{font-size:17px}
+.empty span{color:var(--muted);font-size:13px}
+.small .th{display:none}
+.small .t{font-size:17px}
+.large .w{flex-direction:column;align-items:stretch}
+.large .th{height:auto;width:100%;aspect-ratio:auto;flex:1;min-height:0;background-size:cover}
+.large .txt{flex:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(() => {
+  'use strict'
+  const O = window.orbit
+  const size = (O && O.widget && O.widget.size) || 'medium'
+  document.body.className = size
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const when = (t) => {
+    const d = new Date(t), today = new Date()
+    if (d.toDateString() === today.toDateString()) return 'Today, ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  }
+  async function draw() {
+    let all = {}
+    try { all = (await O.data.all()) || {} } catch (_) {}
+    const notes = Object.entries(all).filter(([k, v]) => k.startsWith('n:') && v && v.id).map(([, v]) => v).sort((a, b) => (b.updated || 0) - (a.updated || 0))
+    const root = document.getElementById('root')
+    if (!notes.length) { root.innerHTML = '<div class="empty"><b>No notes yet</b><span>Tap to start writing</span></div>'; return }
+    const n = notes[0]
+    const pages = n.pages ? n.pages.length : 1
+    const rest = size === 'large' ? '' : ''
+    root.innerHTML = `<div class="w"><div class="th${n.thumbTone === 'light' ? ' light' : ''}" id="th"></div><div class="txt"><div class="k">Latest note</div><div class="t">${esc(n.title || 'Untitled note')}</div><div class="d">${esc(when(n.updated || n.created))} · ${pages} page${pages === 1 ? '' : 's'}</div>${size === 'large' && notes.length > 1 ? `<div class="more">${notes.slice(1, 3).map((m) => `<div>${esc(m.title || 'Untitled note')}<span>${esc(when(m.updated || m.created))}</span></div>`).join('')}</div>` : rest}</div></div>`
+    if (n.thumb && size !== 'small') O.files.url(n.thumb).then((u) => { const el = document.getElementById('th'); if (el) el.style.backgroundImage = `url("${u}")` }, () => {})
+  }
+  document.addEventListener('click', () => { if (O && O.open) O.open() })
+  if (O) {
+    draw()
+    if (O.data.onKeys) O.data.onKeys((c) => { if (!c || !c.keys || c.keys.some((k) => k.startsWith('n:'))) draw() })
+    else if (O.onChange) O.onChange(() => draw())
+  }
+})()
+</script>
+</body>
+</html>

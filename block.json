@@ -1,0 +1,15 @@
+{
+  "name": "Pen Notes",
+  "icon": "notebook-pen",
+  "description": "Handwritten and typed notes with Apple Pencil support, pressure-sensitive ink, a highlighter, eraser and lasso. Choose lined, grid or dot paper, search notes and save pages as images.",
+  "duet": 1,
+  "widget": true,
+  "category": "productivity",
+  "subtitle": "Handwritten and typed notes with Apple Pencil support,…",
+  "screenshots": [
+    "screenshot-1.png",
+    "screenshot-2.png"
+  ],
+  "iconImage": "icon.png",
+  "cover": "cover.png"
+}

@@ -1,0 +1,2403 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pen Notes</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+input,textarea,.selectable{-webkit-user-select:text;user-select:text}
+button{touch-action:manipulation;border:0;background:none;cursor:pointer;padding:0;color:inherit}
+button:disabled{cursor:default}
+svg{display:block}
+[hidden]{display:none!important}
+.view{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+
+/* list */
+.lhead{display:flex;align-items:center;gap:12px;padding:22px 24px 6px}
+.lhead h1{flex:1;margin:0;font-size:28px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.primary{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600;font-size:15px}
+.primary svg{width:20px;height:20px}
+.primary:active{filter:brightness(.92)}
+.searchwrap{position:relative;margin:12px 24px 14px}
+.searchwrap svg{position:absolute;left:13px;top:12px;width:20px;height:20px;color:var(--muted);pointer-events:none}
+#search{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--raised);padding:0 14px 0 42px;font-size:16px;outline:0}
+#search:focus{border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.grid{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 24px calc(28px + var(--orbit-inset-bottom,0px));display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:18px;align-content:start}
+.card{display:flex;flex-direction:column;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card:active{transform:scale(.985)}
+.card .th{aspect-ratio:1/1.05;background:#1c1c1f center top/cover no-repeat;border-bottom:1px solid var(--line)}
+.card .th.light{background-color:#fbfaf6}
+.card .mt{padding:10px 12px 12px;min-width:0}
+.card .t{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .t.un{color:var(--text-2)}
+.card .d{color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:70px 20px}
+.empty svg{width:44px;height:44px;margin:0 auto 14px;color:var(--text-2);opacity:.7}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+
+/* editor */
+.top{display:flex;align-items:center;gap:4px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.ib{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--text-2)}
+.ib svg{width:22px;height:22px}
+@media (hover:hover){.ib:hover:not(:disabled){background:var(--raised);color:var(--text)}}
+.ib.on{background:var(--raised-2);color:var(--text)}
+.ib:disabled{opacity:.3}
+.ib.wide{width:auto;padding:0 12px 0 10px;gap:7px;display:inline-flex;align-items:center;font-weight:600;font-size:14px;color:var(--text)}
+#title{flex:1;min-width:0;height:40px;background:transparent;border:0;outline:0;font-size:17px;font-weight:600;padding:0 8px;border-radius:10px;text-overflow:ellipsis}
+#title:focus{background:var(--raised)}
+#title::placeholder{color:var(--muted)}
+.status{font-size:12px;color:var(--muted);white-space:nowrap;padding:0 6px;min-width:62px;text-align:right}
+.status.err{color:var(--warn)}
+.tools{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
+.tools::-webkit-scrollbar{display:none}
+.sep{flex:none;width:1px;height:28px;background:var(--line);margin:0 8px}
+.sw{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.sw i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.sw.on i{box-shadow:0 0 0 2.5px var(--panel),0 0 0 4.5px var(--text)}
+.wd{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+.wd i{display:block;width:22px;border-radius:99px;background:var(--text-2)}
+.wd.on{background:var(--raised-2)}
+.wd.on i{background:var(--text)}
+.hint{font-size:13px;color:var(--muted);padding:0 8px;white-space:nowrap}
+.ib.opts{position:relative}
+.ib.opts::after{content:"";position:absolute;right:5px;bottom:5px;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.55}
+.wd b{font-weight:650;color:var(--text-2);line-height:1}
+.wd.on b{color:var(--text)}
+.swrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:0 4px}
+.row.sel{background:var(--raised-2)}
+.row.sel svg{color:var(--accent)}
+.tbox{position:absolute;z-index:3;margin:0;padding:0;border:0;border-radius:2px;background:transparent;outline:1.5px dashed color-mix(in srgb,var(--accent) 75%,transparent);outline-offset:5px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;transform-origin:0 0;caret-color:var(--accent);-webkit-user-select:text;user-select:text;touch-action:manipulation;cursor:text}
+#surface{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:var(--bg);cursor:crosshair}
+#surface canvas{position:absolute;left:0;top:0;touch-action:none}
+#pageShade{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;box-shadow:0 4px 22px rgba(0,0,0,.55)}
+.dbg{position:absolute;left:8px;top:8px;z-index:9;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.78);color:#9fef9f;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;pointer-events:none}
+.dbg .dbgb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dbg button{pointer-events:auto;font:inherit;color:#fff;background:#2c3a2c;border:1px solid #9fef9f55;border-radius:7px;padding:5px 9px;cursor:pointer}
+.pager{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--raised) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:default}
+.pager .ib{width:42px;height:42px}
+.pager .pn{min-width:58px;text-align:center;font-variant-numeric:tabular-nums;font-size:14px;color:var(--text-2)}
+.pager .psep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.lhead .ib{color:var(--text-2)}
+/* template gallery */
+.sheet.gallery{width:min(800px,94%)}
+.ghead{display:flex;align-items:center;gap:12px;margin:2px 4px 2px;flex-wrap:wrap}
+.ghead h3{flex:1;margin:6px 4px}
+.ghead .seg{margin:0;min-width:250px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px;padding:0 6px 6px}
+.tile{display:flex;flex-direction:column;gap:8px;padding:7px 7px 9px;border-radius:14px;font-size:13px;line-height:1.25;color:var(--text-2);text-align:center}
+.tile img{display:block;width:100%;aspect-ratio:1000/1414;border-radius:7px;border:1px solid var(--line);box-shadow:0 3px 12px rgba(0,0,0,.22)}
+@media (hover:hover){.tile:hover{background:var(--raised-2);color:var(--text)}}
+.tile:active{background:var(--raised-2)}
+.tile.sel{background:var(--raised-2);color:var(--text);font-weight:600}
+.tile.sel img{outline:2px solid var(--accent);outline-offset:2px}
+.phone .tgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 2px 6px}
+.phone .ghead .seg{min-width:0;flex-basis:100%}
+.phone .lhead .ib{width:40px;height:40px}
+.chip{position:absolute;right:14px;top:12px;height:34px;padding:0 12px;border-radius:17px;background:color-mix(in srgb,var(--raised) 90%,transparent);border:1px solid var(--line);font-size:13px;color:var(--text-2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:default}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none}
+.selbar{position:absolute;display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--raised);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:default;transform:translate(-50%,-100%)}
+.selbar button{height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.selbar button svg{width:18px;height:18px}
+.selbar .del{color:var(--danger)}
+.toastx{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:9px 14px;border-radius:12px;background:var(--raised-2);border:1px solid var(--line);font-size:14px;pointer-events:none;transition:opacity .25s;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:86%;text-align:center}
+.coach{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:min(440px,88%);padding:14px 16px;border-radius:16px;background:var(--raised);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.4);font-size:14px;color:var(--text-2);cursor:default}
+.coach b{color:var(--text);display:block;margin-bottom:4px;font-size:15px}
+.coach button{margin-top:10px;height:36px;padding:0 14px;border-radius:10px;background:var(--raised-2);font-weight:600}
+
+/* sheets */
+.back{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:20}
+.sheet{position:fixed;right:12px;top:64px;width:340px;max-height:calc(100% - 80px);overflow:auto;background:var(--raised);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.5);z-index:21}
+.sheet.center{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(560px,92%)}
+.sheet h3{margin:6px 8px 10px;font-size:17px}
+.sheet .lab{font-size:12px;color:var(--muted);margin:12px 10px 6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 12px;border-radius:12px;font-size:15px;text-align:left}
+.row svg{width:20px;height:20px;color:var(--text-2);flex:none}
+@media (hover:hover){.row:hover{background:var(--raised-2)}}
+.row:active{background:var(--raised-2)}
+.row.danger,.row.danger svg{color:var(--danger)}
+.row .sub{display:block;font-size:12.5px;color:var(--muted)}
+.row .grow{flex:1;min-width:0;padding:8px 0}
+.seg{display:flex;gap:3px;background:var(--bg);border-radius:12px;padding:3px;margin:0 6px}
+.seg button{flex:1;height:38px;border-radius:9px;color:var(--text-2);font-size:14px}
+.seg button.on{background:var(--raised-2);color:var(--text);font-weight:600}
+.tog{width:46px;height:28px;border-radius:14px;background:var(--raised-2);position:relative;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--ok)}
+.tog.on::after{left:21px}
+.typed{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin:4px 6px 10px;max-height:52vh;overflow:auto;font-size:15px;line-height:1.5}
+.btns{display:flex;gap:8px;padding:0 6px 4px;justify-content:flex-end;flex-wrap:wrap}
+.btn{height:42px;padding:0 16px;border-radius:12px;background:var(--raised-2);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn svg{width:18px;height:18px}
+.btn.acc{background:var(--accent);color:#fff}
+
+/* phone */
+.phone .lhead{padding:16px 16px 4px}
+.phone .lhead h1{font-size:26px}
+.phone .searchwrap{margin:10px 16px 12px}
+.phone .grid{padding:4px 16px calc(24px + var(--orbit-inset-bottom,0px));grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.phone .top{padding:6px 6px;gap:0}
+.phone .ib{width:40px;height:40px}
+.phone .ib.wide span{display:none}
+.phone .ib.wide{width:40px;padding:0;justify-content:center}
+.phone .status{display:none}
+.phone .tools{order:3;justify-content:flex-start;border-bottom:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--orbit-inset-bottom,0px))}
+.phone .sw,.phone .wd{width:40px;height:40px}
+.phone .sw i{width:24px;height:24px}
+.phone .sep{margin:0 4px}
+.phone .tools{gap:2px}
+.phone .sw.ink i{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--line)}
+.phone .pager{bottom:12px}
+.phone .sheet{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:20px 20px 0 0;padding-bottom:calc(14px + var(--orbit-inset-bottom,0px));max-height:85%}
+.phone .sheet.center{transform:none;left:0;top:auto;width:auto}
+.phone .hint{display:none}
+</style>
+</head>
+<body>
+<section id="list" class="view">
+  <div class="lhead">
+    <h1>Pen Notes</h1>
+    <button class="ib" id="tplNew" aria-label="New note from a template" title="New note from a template"></button>
+    <button class="primary" id="newNote"></button>
+  </div>
+  <div class="searchwrap"><span id="searchIcon"></span><input id="search" type="search" placeholder="Search titles and typed text" autocomplete="off" enterkeyhint="search"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="editor" class="view" hidden>
+  <div class="top">
+    <button class="ib" id="backBtn" aria-label="All notes"></button>
+    <input id="title" placeholder="Untitled note" maxlength="80" autocomplete="off" enterkeyhint="done">
+    <span class="status" id="status"></span>
+    <button class="ib" id="typedBtn" aria-label="Typed text" hidden></button>
+    <button class="ib" id="undoBtn" aria-label="Undo"></button>
+    <button class="ib" id="redoBtn" aria-label="Redo"></button>
+    <button class="ib" id="moreBtn" aria-label="More"></button>
+  </div>
+  <div class="tools" id="tools"></div>
+  <div id="surface">
+    <div id="pageShade"></div>
+    <canvas id="cvInk"></canvas>
+    <canvas id="cvLive"></canvas>
+    <canvas id="cvOver"></canvas>
+    <div class="loading" id="loading" hidden>Opening page…</div>
+    <button class="chip" id="zoomChip" hidden></button>
+    <div class="selbar" id="selbar" hidden></div>
+    <div class="pager" id="pager">
+      <button class="ib" id="prevPage" aria-label="Previous page"></button>
+      <span class="pn" id="pageNo">1 / 1</span>
+      <button class="ib" id="nextPage" aria-label="Next page"></button>
+      <span class="psep"></span>
+      <button class="ib" id="tplBtn" aria-label="Page style and templates" title="Page style and templates"></button>
+      <button class="ib" id="addPage" aria-label="Add a page (hold for templates)" title="Add a page (hold for templates)"></button>
+    </div>
+    <div class="coach" id="coach" hidden></div>
+    <div class="toastx" id="toastx" style="opacity:0"></div>
+  </div>
+</section>
+<div id="sheetRoot"></div>
+<script>
+(() => {
+  'use strict'
+  // ---------- constants
+  const PW = 1000, PH = 1414, PAD = 24, TAU = Math.PI * 2
+  const PEN_COLORS = ['ink', '#4d8dff', '#ff5b56', '#2fbf71', '#a77bff']
+  const HL_COLORS = ['#ffd43b', '#69db7c', '#f783ac', '#4dabf7']
+  const PEN_W = [2.4, 4.2, 7.5]
+  // Pen types: ballpoint (even line), fountain (pressure-led, the original pen) and calligraphy (a flat nib at 40°).
+  const PEN_TYPES = [['ball', 'Ballpoint', 'An even, crisp line'], ['fountain', 'Fountain pen', 'Thicker as you press'], ['calli', 'Calligraphy', 'Flat nib: thick and thin strokes']]
+  const BALL_W = [1.9, 3.3, 5.8]
+  const CAL_W = [7, 11, 17]
+  const NIB_X = Math.cos(40 * Math.PI / 180), NIB_Y = -Math.sin(40 * Math.PI / 180)
+  // How the ink follows the pen. Direct ('off'): exactly where the pen goes. Light and Medium: a One Euro filter,
+  // which smooths hard while the pen moves slowly (where hand and digitiser wobble shows) and hardly at all when it
+  // moves fast (where lag would show). euro.mc: the slowest cut-off (Hz); beta: how quickly it opens up with speed
+  // (screen pixels a second); lag: the most the ink may trail the pen (screen pixels). ease: the share of each width
+  // change taken at once. gap: points closer than this (screen pixels) only update the width.
+  const SMOOTH = { off: { ease: 1, gap: 0.15 }, light: { euro: { mc: 2.4, beta: 0.04, lag: 2 }, ease: 0.6, gap: 0.15 }, medium: { euro: { mc: 1, beta: 0.02, lag: 4 }, ease: 0.35, gap: 0.3 } }
+  // Stroke ends thin like a real nib: over len x the pen's width, from s (start) or e (end) of the full width.
+  // f: fountain pen, b: ballpoint (only a touch). Highlighter and calligraphy keep square ends.
+  const TAPER = { f: { len: 3.2, s: 0.4, e: 0.35 }, b: { len: 2.5, s: 0.75, e: 0.7 } }
+  const HL_W = [14, 24, 38]
+  const ER_R = [8, 18, 40]
+  const TONES = {
+    dark: { page: '#1c1c1f', line: 'rgba(255,255,255,.085)', margin: 'rgba(255,107,94,.28)', ink: '#f1f1f1', hlAlpha: 0.42, rule: 'rgba(255,255,255,.16)', box: 'rgba(255,255,255,.035)', label: 'rgba(255,255,255,.5)', strong: 'rgba(255,255,255,.82)', acc: 'rgba(160,158,255,.85)' },
+    light: { page: '#fbfaf6', line: 'rgba(40,70,130,.16)', margin: 'rgba(220,60,60,.3)', ink: '#1c1c1e', hlAlpha: 0.38, rule: 'rgba(40,60,110,.24)', box: 'rgba(40,70,130,.045)', label: 'rgba(30,40,60,.55)', strong: 'rgba(28,28,30,.84)', acc: 'rgba(84,80,210,.85)' }
+  }
+  const ICON = {
+    back: '<path d="m15 18-6-6 6-6"/>',
+    next: '<path d="m9 18 6-6-6-6"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+    ball: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+    fountain: '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>',
+    type: '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+    calli: '<path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
+    hl: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
+    lasso: '<path d="M7 22a5 5 0 0 1-2-4"/><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1"/><path d="M5 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    hand: '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    text: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    clear: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="m18 9-6 6"/><path d="m12 9 6 6"/>',
+    layout: '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+    notebook: '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>'
+  }
+  const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`
+  const $ = (id) => document.getElementById(id)
+  const now = () => Date.now()
+  const uid = (n = 10) => { const a = 'abcdefghijklmnopqrstuvwxyz0123456789'; let s = ''; for (const b of crypto.getRandomValues(new Uint8Array(n))) s += a[b % 36]; return s }
+  const clone = (v) => JSON.parse(JSON.stringify(v))
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+
+  // ---------- Orbit (a small stand-in when opened outside Orbit, so the page still works)
+  const O = typeof window.orbit === 'object' && window.orbit ? window.orbit : (() => {
+    const data = {}, files = {}
+    return {
+      data: { get: async (k) => data[k], set: async (k, v) => { data[k] = v; return true }, all: async () => ({ ...data }), commit: async (c) => { for (const k of c.remove || []) delete data[k]; return { ok: true } } },
+      files: { put: async (b, o) => { const id = 'f_' + uid(24); files[id] = b; return { id, name: o && o.name, type: b.type, size: b.size } }, get: async (id) => files[id], url: async (id) => URL.createObjectURL(files[id]), remove: async (id) => { delete files[id]; return true }, list: async () => ({ files: [] }) },
+      save: async () => ({ status: 'cancelled' }), toast: async () => true
+    }
+  })()
+
+  // ---------- state
+  const st = {
+    notes: new Map(),
+    settings: { tone: 'auto', tool: 'pen', penColor: 0, hlColor: 0, penW: 1, hlW: 1, erW: 1, finger: { phone: true, tablet: false, desktop: true }, coached: false, penType: 'fountain', smooth: 'light', pencilTap: 'follow', textSize: 1, tools: {}, pencilSeen: false, barrel: 'eraser', lastStyle: '' },
+    noteId: null,
+    pageIdx: 0,
+    search: ''
+  }
+  const cache = new Map() // pageId -> { id, strokes, loadedFrom, dirty, version, undo, redo, ready, loading }
+  // The hidden test overlay's counters (see "test overlay" below). Only counted while it is showing.
+  const dbg = { on: false, el: null, timer: 0, raf: 0, lastF: 0, frames: [], moves: 0, pts: 0, type: '', pressure: 0, tilt: '', size: '', coal: 0, coalMax: 0, pred: 0, palm: '', full: 0, fullMs: 0, fast: 0, fastMs: 0, saves: 0, saveMs: 0, perf0: null }
+  // The device type is checked again on every pointerdown and resize: a Surface with its keyboard on reports a
+  // fine pointer, so it starts as a desktop and becomes a tablet the moment a pen or finger touches the screen
+  // (or the keyboard comes off).
+  let touchUsed = false
+  const touchScreen = () => touchUsed || navigator.maxTouchPoints > 0
+  function detectForm() {
+    const coarse = matchMedia('(pointer: coarse)').matches
+    if (!coarse && !touchUsed) return 'desktop'
+    return Math.min(screen.width || innerWidth, screen.height || innerHeight) < 600 ? 'phone' : 'tablet'
+  }
+  let form = detectForm()
+  // Returns true when the device type changed (the toolbar is rebuilt for it).
+  function recheckForm(ptype) {
+    if (ptype === 'pen' || ptype === 'touch') touchUsed = true
+    const f = detectForm()
+    if (f === form) return false
+    // Keep the tool in hand across the switch (a pen arriving on the Text tool picks up the pen).
+    const had = curTool()
+    form = f
+    if (!(st.settings.tools && st.settings.tools[form])) { st.settings.tools = { ...(st.settings.tools || {}), [form]: had === 'text' && ptype === 'pen' ? 'pen' : had }; saveSettings() }
+    if (st.noteId && !$('editor').hidden) buildTools()
+    return true
+  }
+  const phoneLayout = () => innerWidth < 600
+  // A touch screen still showing as a desktop (keyboard on, not touched yet) uses the tablet's finger setting.
+  const fingerKey = () => (form === 'desktop' && touchScreen() ? 'tablet' : form)
+  const fingerDraws = () => !!st.settings.finger[fingerKey()]
+  // Paper colour: Auto follows Orbit's light or dark look.
+  const tone = () => (st.settings.tone === 'light' || st.settings.tone === 'dark' ? st.settings.tone : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+
+  // ---------- stroke data: compact vector text (varint, base64url), one file per page
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+  const B64I = {}; for (let i = 0; i < 64; i++) B64I[B64[i]] = i
+  function encInts(arr) {
+    let out = ''
+    for (const v of arr) {
+      let z = v < 0 ? -v * 2 - 1 : v * 2
+      do { let b = z % 32; z = Math.floor(z / 32); if (z > 0) b += 32; out += B64[b] } while (z > 0)
+    }
+    return out
+  }
+  function decInts(s) {
+    const out = []; let z = 0, mul = 1
+    for (let i = 0; i < s.length; i++) {
+      const b = B64I[s[i]]
+      z += (b % 32) * mul
+      if (b >= 32) mul *= 32
+      else { out.push(z % 2 ? -(z + 1) / 2 : z / 2); z = 0; mul = 1 }
+    }
+    return out
+  }
+  function encPts(pts) {
+    const ints = []; let px = 0, py = 0, pw = 0
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = Math.round(pts[i] * 10), y = Math.round(pts[i + 1] * 10), w = Math.round(pts[i + 2] * 10)
+      ints.push(x - px, y - py, w - pw); px = x; py = y; pw = w
+    }
+    return encInts(ints)
+  }
+  function decPts(s) {
+    const ints = decInts(s), out = new Array(ints.length); let x = 0, y = 0, w = 0
+    for (let i = 0; i < ints.length; i += 3) { x += ints[i]; y += ints[i + 1]; w += ints[i + 2]; out[i] = x / 10; out[i + 1] = y / 10; out[i + 2] = w / 10 }
+    return out
+  }
+  // A stroke: [id, kind, colour, points] plus its pen type ('b' ballpoint, 'c' calligraphy); no type means fountain pen.
+  // Text boxes (field t, only when there are some): [id, x, y, w, size, colour, text]. Older pages have neither.
+  function encodePage(e) {
+    const o = { v: 1, w: PW, h: PH, s: e.strokes.map((s) => (s.pt ? [s.id, s.k, s.c, encPts(s.pts), s.pt] : [s.id, s.k, s.c, encPts(s.pts)])) }
+    if (e.texts && e.texts.length) o.t = e.texts.map((t) => [t.id, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, Math.round(t.w), t.size, t.c, t.text])
+    return JSON.stringify(o)
+  }
+  function decodePage(text) {
+    const o = JSON.parse(text)
+    return {
+      strokes: (o.s || []).map(([id, k, c, d, pt]) => withBB(pt === 'b' || pt === 'c' ? { id, k, c, pts: decPts(d), pt } : { id, k, c, pts: decPts(d) })),
+      texts: (o.t || []).map(([id, x, y, w, size, c, text]) => layoutText({ id, x, y, w, size, c, text: String(text) }))
+    }
+  }
+  function withBB(s) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, wm = 0
+    for (let i = 0; i < s.pts.length; i += 3) {
+      const x = s.pts[i], y = s.pts[i + 1]
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+      if (s.pts[i + 2] > wm) wm = s.pts[i + 2]
+    }
+    const r = wm / 2 + 1
+    s.bb = { x0: x0 - r, y0: y0 - r, x1: x1 + r, y1: y1 + r }
+    s.wm = wm
+    s._p = s._d = null
+    return s
+  }
+
+  // ---------- geometry: Catmull-Rom smoothing, then an outline filled as one shape
+  function segSamples(P, i, out, withStart) {
+    const n = P.length / 3
+    const a = Math.max(0, i - 1) * 3, b = i * 3, c = (i + 1) * 3, d = Math.min(n - 1, i + 2) * 3
+    const len = Math.hypot(P[c] - P[b], P[c + 1] - P[b + 1])
+    const steps = Math.max(1, Math.min(40, Math.ceil(len / 1.5)))
+    // Catmull-Rom in Hermite form, with each end's tangent capped at 1.5x this segment's length. With even point
+    // spacing that's the same curve as before; next to a much longer neighbour (the short last bit up to the nib
+    // while drawing) an uncapped tangent made the curve loop out past the pen tip.
+    let m1x = (P[c] - P[a]) / 2, m1y = (P[c + 1] - P[a + 1]) / 2, m2x = (P[d] - P[b]) / 2, m2y = (P[d + 1] - P[b + 1]) / 2
+    const cap = len * 1.5, l1 = Math.hypot(m1x, m1y), l2 = Math.hypot(m2x, m2y)
+    if (l1 > cap) { m1x *= cap / l1; m1y *= cap / l1 }
+    if (l2 > cap) { m2x *= cap / l2; m2y *= cap / l2 }
+    for (let j = withStart ? 0 : 1; j <= steps; j++) {
+      const t = j / steps, t2 = t * t, t3 = t2 * t
+      const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = 3 * t2 - 2 * t3, h11 = t3 - t2
+      const x = h00 * P[b] + h10 * m1x + h01 * P[c] + h11 * m2x
+      const y = h00 * P[b + 1] + h10 * m1y + h01 * P[c + 1] + h11 * m2y
+      out.push(x, y, (P[b + 2] + (P[c + 2] - P[b + 2]) * t) / 2)
+    }
+  }
+  function samplesOf(P) {
+    const out = [], n = P.length / 3
+    if (n === 1) { out.push(P[0], P[1], P[2] / 2); return out }
+    for (let i = 0; i < n - 1; i++) segSamples(P, i, out, i === 0)
+    return out
+  }
+  const addDot = (path, x, y, r) => { path.moveTo(x + r, y); path.arc(x, y, r, 0, TAU) }
+  // Two shapes, filled separately (so overlaps never cancel): the outline, and round caps and joints.
+  function penShapes(S) {
+    const poly = new Path2D(), dots = new Path2D(), n = S.length / 3
+    if (n === 1) { addDot(dots, S[0], S[1], Math.max(S[2], 0.3)); return [poly, dots] }
+    // One four-sided piece per step, square to that step and all wound the same way, so the fill is their union.
+    // (A single outline round the whole stroke folded over itself on the inside of sharp turns and filled a spike
+    // there; while writing the newest turn is always at the nib, which is where those stray lines showed.)
+    let px = 0, py = 0, seen = false
+    for (let i = 0; i < n - 1; i++) {
+      const x0 = S[i * 3], y0 = S[i * 3 + 1], r0 = Math.max(S[i * 3 + 2], 0.3)
+      const x1 = S[i * 3 + 3], y1 = S[i * 3 + 4], r1 = Math.max(S[i * 3 + 5], 0.3)
+      let dx = x1 - x0, dy = y1 - y0
+      const d = Math.hypot(dx, dy)
+      if (d < 1e-6) continue
+      dx /= d; dy /= d
+      poly.moveTo(x0 + dy * r0, y0 - dx * r0); poly.lineTo(x1 + dy * r1, y1 - dx * r1)
+      poly.lineTo(x1 - dy * r1, y1 + dx * r1); poly.lineTo(x0 - dy * r0, y0 + dx * r0); poly.closePath()
+      // a round joint wherever the direction changes enough to open a gap on the outside of the bend
+      if (seen && dx * px + dy * py < 0.995) addDot(dots, x0, y0, r0)
+      px = dx; py = dy; seen = true
+    }
+    addDot(dots, S[0], S[1], Math.max(S[2], 0.3))
+    addDot(dots, S[n * 3 - 3], S[n * 3 - 2], Math.max(S[n * 3 - 1], 0.3))
+    return [poly, dots]
+  }
+  function hlPath(S) {
+    const p = new Path2D(), n = S.length / 3
+    p.moveTo(S[0], S[1])
+    if (n === 1) p.lineTo(S[0] + 0.01, S[1])
+    for (let i = 1; i < n; i++) p.lineTo(S[i * 3], S[i * 3 + 1])
+    return p
+  }
+  // Calligraphy: the flat nib swept along the stroke (a parallelogram per step, all wound the same way so they
+  // join up), plus a hairline so strokes along the nib never vanish.
+  function calliShapes(S) {
+    const quads = new Path2D(), line = new Path2D(), n = S.length / 3
+    const nib = (i) => [S[i * 3] + NIB_X * S[i * 3 + 2], S[i * 3 + 1] + NIB_Y * S[i * 3 + 2], S[i * 3] - NIB_X * S[i * 3 + 2], S[i * 3 + 1] - NIB_Y * S[i * 3 + 2]]
+    for (let i = 1; i < n; i++) {
+      const a = nib(i - 1), b = nib(i)
+      let q = [a[0], a[1], b[0], b[1], b[2], b[3], a[2], a[3]]
+      let area = 0
+      for (let j = 0; j < 8; j += 2) { const k = (j + 2) % 8; area += q[j] * q[k + 1] - q[k] * q[j + 1] }
+      if (area < 0) q = [q[6], q[7], q[4], q[5], q[2], q[3], q[0], q[1]]
+      quads.moveTo(q[0], q[1]); quads.lineTo(q[2], q[3]); quads.lineTo(q[4], q[5]); quads.lineTo(q[6], q[7]); quads.closePath()
+    }
+    const s = nib(0), e = nib(n - 1)
+    line.moveTo(s[0], s[1]); line.lineTo(s[2], s[3])
+    line.moveTo(S[0], S[1])
+    for (let i = 1; i < n; i++) line.lineTo(S[i * 3], S[i * 3 + 1])
+    line.moveTo(e[0], e[1]); line.lineTo(e[2], e[3])
+    return [quads, line]
+  }
+  // Typed text boxes: x, y (top left, page units), w (wrap width), size 0-2, c (colour), text.
+  const TEXT_SIZES = [{ f: 22, lh: 38 }, { f: 28, lh: 38 }, { f: 44, lh: 76 }]
+  const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif'
+  const fontOf = (f) => `${f}px ${FONT}`
+  const BASE_UP = 6 // the baseline sits this far above the bottom of each line, so text rests on ruled lines
+  const mctx = document.createElement('canvas').getContext('2d')
+  function wrapPara(p, maxW) {
+    const out = []; let line = ''
+    for (const tok of p.split(/(\s+)/)) {
+      if (!tok) continue
+      const test = line + tok
+      if (mctx.measureText(test).width <= maxW) { line = test; continue }
+      if (/^\s+$/.test(tok)) { out.push(line); line = ''; continue }
+      if (line) { out.push(line.replace(/\s+$/, '')); line = '' }
+      if (mctx.measureText(tok).width <= maxW) { line = tok; continue }
+      let chunk = ''
+      for (const ch of tok) { if (chunk && mctx.measureText(chunk + ch).width > maxW) { out.push(chunk); chunk = ch } else chunk += ch }
+      line = chunk
+    }
+    out.push(line)
+    return out
+  }
+  function layoutText(t) {
+    const S = TEXT_SIZES[t.size] || TEXT_SIZES[1]
+    mctx.font = fontOf(S.f)
+    const lines = []
+    for (const p of String(t.text).split('\n')) lines.push(...wrapPara(p, t.w))
+    let w = 0
+    for (const l of lines) w = Math.max(w, mctx.measureText(l).width)
+    t._lines = lines; t._h = lines.length * S.lh; t._w = Math.max(w, 12)
+    t.bb = { x0: t.x - 4, y0: t.y, x1: t.x + t._w + 4, y1: t.y + t._h }
+    return t
+  }
+  function drawText(ctx, t, tone) {
+    if (!t._lines) layoutText(t)
+    const S = TEXT_SIZES[t.size] || TEXT_SIZES[1]
+    ctx.font = fontOf(S.f); ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = penColour(t.c, tone)
+    t._lines.forEach((l, i) => ctx.fillText(l, t.x, t.y + (i + 1) * S.lh - BASE_UP))
+  }
+  const penColour = (c, tone) => (c === 'ink' || c === 0 ? TONES[tone].ink : typeof c === 'number' ? (PEN_COLORS[c] === 'ink' ? TONES[tone].ink : PEN_COLORS[c]) : c)
+  function drawStroke(ctx, s, tone) {
+    if (s.k === 'h') {
+      if (!s._p) s._p = hlPath(samplesOf(s.pts))
+      ctx.globalAlpha = TONES[tone].hlAlpha
+      ctx.strokeStyle = s.c
+      ctx.lineWidth = s.pts[2]
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      ctx.stroke(s._p)
+      ctx.globalAlpha = 1
+    } else if (s.pt === 'c') {
+      if (!s._p) { const sh = calliShapes(samplesOf(s.pts)); s._p = sh[0]; s._d = sh[1] }
+      ctx.fillStyle = ctx.strokeStyle = penColour(s.c, tone)
+      ctx.fill(s._p)
+      ctx.lineWidth = 1; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      ctx.stroke(s._d)
+    } else {
+      if (!s._p) { const sh = penShapes(samplesOf(s.pts)); s._p = sh[0]; s._d = sh[1] }
+      ctx.fillStyle = penColour(s.c, tone)
+      ctx.fill(s._p); ctx.fill(s._d)
+    }
+  }
+  function drawPaper(ctx, paper, T, vis, hair) {
+    if (paper === 'plain') return
+    const x0 = Math.max(0, vis.x0), x1 = Math.min(PW, vis.x1), y0 = Math.max(0, vis.y0), y1 = Math.min(PH, vis.y1)
+    ctx.save()
+    ctx.lineWidth = hair; ctx.strokeStyle = T.line; ctx.fillStyle = T.line
+    if (paper === 'lined') {
+      ctx.beginPath()
+      for (let y = 124; y < PH - 30; y += 38) if (y >= y0 - 2 && y <= y1 + 2) { ctx.moveTo(x0, y); ctx.lineTo(x1, y) }
+      ctx.stroke()
+      if (90 >= x0 && 90 <= x1) { ctx.strokeStyle = T.margin; ctx.beginPath(); ctx.moveTo(90, y0); ctx.lineTo(90, y1); ctx.stroke() }
+    } else if (paper === 'grid') {
+      const g = 1000 / 30
+      ctx.beginPath()
+      for (let x = g; x < PW; x += g) if (x >= x0 - 2 && x <= x1 + 2) { ctx.moveTo(x, y0); ctx.lineTo(x, y1) }
+      for (let y = g; y < PH; y += g) if (y >= y0 - 2 && y <= y1 + 2) { ctx.moveTo(x0, y); ctx.lineTo(x1, y) }
+      ctx.stroke()
+    } else if (paper === 'dots') {
+      const g = 1000 / 30, r = Math.max(hair * 1.3, 1.1)
+      ctx.beginPath()
+      for (let y = g; y < PH; y += g) { if (y < y0 - 2 || y > y1 + 2) continue; for (let x = g; x < PW; x += g) if (x >= x0 - 2 && x <= x1 + 2) addDot(ctx, x, y, r) }
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  // ---------- page templates
+  // A template is a background drawn in code under the ink, like the paper: the eraser can't touch it and it is
+  // stored apart from the ink, as tpl on the page in the note ({ id, v, date? }). paper stays set too, so an older
+  // copy of the app still shows plain, lined or ruled paper. Writing lines sit on the lined paper's 38-unit rule,
+  // so typed text lands on them.
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const parseYmd = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date() }
+  const mondayOf = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
+  const longDate = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const shortDate = (d) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`
+  const PROMPTS = [
+    'What made you smile today?', 'What are you looking forward to this week?', 'Who helped you recently, and how?', 'What is one thing you would like to let go of?',
+    'Describe a small moment you want to remember.', 'What did you learn today?', 'What would make tomorrow a good day?', 'Where do you feel most like yourself?',
+    'What are you proud of from the last month?', 'What is taking up most of your thinking right now?', 'Write about a place that calms you.', 'What does a perfect ordinary day look like?',
+    'What advice would you give yourself a year ago?', 'What is something you are curious about?', 'Which habit is serving you well?', 'What drained your energy today, and what gave it back?',
+    'Who would you like to spend more time with?', 'What is one kind thing you did for yourself?', 'What are three things you can see right now that you like?', 'What does success mean to you this year?',
+    'What is a challenge you handled better than you expected?', 'What song, book or film has stayed with you lately?', 'What would you do with a free afternoon?', 'Write a thank-you note to someone.',
+    'What do you want more of in your life?', 'What do you want less of?', 'Describe your ideal morning.', 'What is something you have been putting off, and why?',
+    'What made today different from yesterday?', 'Which of your strengths did you use today?', 'What are you grateful for in your home?', 'What is a goal that excites you?',
+    'Write about a time you felt really at peace.', 'What is one thing you would like to try this month?', 'What do your friends value in you?', 'What does rest look like for you?',
+    'What is a worry you can put down for today?', 'Write about someone who inspires you.', 'What have you changed your mind about?', 'What tiny win happened today?',
+    'What is something beautiful you noticed this week?', 'How do you want to feel at the end of this week?', 'What is a memory that always cheers you up?', 'What boundaries would help you right now?',
+    'What did you enjoy as a child that you could do again?', 'What are you ready to begin?', 'Which conversation are you glad you had?', 'What would you tell a friend in your position?',
+    'What is working well right now?', 'What surprised you today?', 'What makes you feel looked after?', 'Where would you like to be in five years?',
+    'What can you simplify this week?', 'What is a skill you are glad to have?', 'Write about a recent laugh.', 'What are you learning to accept?',
+    'What does your body need today?', 'What is one step towards something you want?', 'What was the best part of today?', 'Write freely for five minutes about anything.'
+  ]
+  const promptFor = (date, salt) => { let h = 7; for (const ch of `${date}|${salt}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PROMPTS[h % PROMPTS.length] }
+  const gridLines = (from, to) => { const out = []; for (let y = 124; y <= to; y += 38) if (y >= from) out.push(y); return out }
+  // Small drawing kit, in page units, coloured from the paper's tone.
+  function kit(ctx, T, hair) {
+    const g = {
+      T, ctx, hair,
+      line(x0, y0, x1, y1, c, w) { ctx.strokeStyle = c || T.rule; ctx.lineWidth = (w || 1) * hair; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke() },
+      rules(x0, x1, ys) { ctx.strokeStyle = T.line; ctx.lineWidth = hair; ctx.beginPath(); for (const y of ys) { ctx.moveTo(x0, y); ctx.lineTo(x1, y) } ctx.stroke() },
+      rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath() },
+      box(x, y, w, h, fill) { g.rrect(x, y, w, h, 14); if (fill) { ctx.fillStyle = T.box; ctx.fill() } ctx.strokeStyle = T.rule; ctx.lineWidth = 1.2 * hair; ctx.stroke() },
+      check(x, y, s) { g.rrect(x, y, s, s, Math.max(3, s * 0.22)); ctx.strokeStyle = T.rule; ctx.lineWidth = 1.3 * hair; ctx.stroke() },
+      circle(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = c || T.rule; ctx.lineWidth = 1.3 * hair; ctx.stroke() },
+      text(s, x, y, size, o = {}) { ctx.font = `${o.w || 500} ${size}px ${FONT}`; ctx.fillStyle = o.c || T.label; ctx.textAlign = o.a || 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x, y); ctx.textAlign = 'left' },
+      label(s, x, y, o = {}) { g.text(s, x, y, 21, { w: 600, c: T.strong, ...o }) },
+      header(title, tag) { g.text(title, 70, 90, 40, { w: 650, c: T.strong }); if (tag) g.text(tag, 930, 88, 20, { a: 'right' }); g.line(70, 110, 930, 110) },
+      wrap(s, maxW, size, w) { mctx.font = `${w || 500} ${size}px ${FONT}`; return wrapPara(s, maxW).slice(0, 2) },
+      numbered(ys, x0) { ys.forEach((y, i) => g.text(String(i + 1), x0, y - 9, 17)); g.rules(x0 + 30, 930, ys) },
+      todo(x0, x1, top, rows, rh) { for (let i = 0; i < rows; i++) { const y = top + i * rh; g.check(x0, y + rh - 34, 22); g.line(x0 + 36, y + rh - 12, x1, y + rh - 12, T.line) } }
+    }
+    return g
+  }
+  const TPLS = [
+    { id: 'lined', name: 'Lined', group: 'Paper' },
+    { id: 'dots', name: 'Dot grid', group: 'Paper' },
+    { id: 'grid', name: 'Grid', group: 'Paper' },
+    { id: 'plain', name: 'Plain', group: 'Paper' },
+    { id: 'cornell', name: 'Cornell notes', group: 'Paper', paper: 'lined', dated: 'day', draw(g, t) {
+      const d = parseYmd(t.date)
+      g.text('Topic', 70, 66, 17); g.line(70, 104, 640, 104)
+      g.text('Date', 670, 66, 17); g.text(shortDate(d), 670, 96, 24, { w: 600, c: g.T.strong }); g.line(670, 104, 930, 104)
+      g.rules(70, 930, gridLines(162, 1150))
+      g.line(290, 124, 290, 1150, g.T.margin)
+      g.text('Cues', 82, 150, 17); g.text('Notes', 304, 150, 17)
+      g.line(70, 1188, 930, 1188, g.T.rule, 1.4)
+      g.label('Summary', 70, 1216)
+      g.rules(70, 930, gridLines(1226, 1340))
+    } },
+    { id: 'daily', name: 'Daily planner', group: 'Planning', paper: 'plain', dated: 'day', draw(g, t) {
+      const T = g.T
+      g.header(longDate(parseYmd(t.date)), 'Daily plan')
+      g.label('Schedule', 70, 156)
+      const top = 172, rh = 56
+      for (let i = 0; i < 16; i++) {
+        const y = top + i * rh, h = 7 + i
+        g.text(`${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`, 70, y + 24, 16)
+        g.line(70, y + rh, 470, y + rh, T.line)
+      }
+      g.line(128, top, 128, top + 16 * rh, T.rule)
+      g.label('Top 3', 520, 156)
+      for (let i = 0; i < 3; i++) { const y = top + i * 58; g.circle(536, y + 28, 14, T.acc); g.text(String(i + 1), 536, y + 34, 16, { a: 'center', w: 600, c: T.acc }); g.line(562, y + 46, 930, y + 46, T.line) }
+      g.label('To do', 520, 400)
+      g.todo(520, 930, 410, 12, 54)
+      g.line(70, 1104, 930, 1104)
+      g.text('Water', 70, 1152, 18)
+      const k = g.ctx
+      k.strokeStyle = T.rule; k.lineWidth = 1.3 * g.hair
+      for (let i = 0; i < 8; i++) { g.rrect(150 + i * 40, 1124, 24, 34, 5); k.stroke() }
+      g.text('Mood', 560, 1152, 18)
+      for (let i = 0; i < 5; i++) {
+        const x = 640 + i * 58, y = 1141, c = (i - 2) / 2
+        g.circle(x, y, 17)
+        k.fillStyle = T.rule; k.beginPath(); k.arc(x - 6, y - 4, 1.8, 0, TAU); k.arc(x + 6, y - 4, 1.8, 0, TAU); k.fill()
+        k.beginPath(); k.moveTo(x - 7, y + 6 - c * 2); k.quadraticCurveTo(x, y + 6 + c * 6, x + 7, y + 6 - c * 2); k.stroke()
+      }
+      g.label('Notes', 70, 1214)
+      g.rules(70, 930, gridLines(1226, 1340))
+    } },
+    { id: 'weekly', name: 'Weekly planner', group: 'Planning', paper: 'plain', dated: 'week', draw(g, t) {
+      const m = mondayOf(parseYmd(t.date))
+      g.header(`Week of ${m.getDate()} ${MONTHS[m.getMonth()]}`, 'Weekly plan')
+      const top = 136, bh = 168
+      for (let i = 0; i < 7; i++) {
+        const y = top + i * bh, d = new Date(m.getFullYear(), m.getMonth(), m.getDate() + i)
+        g.box(70, y, 560, bh - 14, false)
+        g.text(`${DAYS[d.getDay()].slice(0, 3)} ${d.getDate()}`, 88, y + 34, 20, { w: 600, c: g.T.strong })
+        g.rules(88, 612, [y + 76, y + 114])
+      }
+      g.label('Focus of the week', 660, 162)
+      g.box(660, 178, 270, 220, true)
+      g.label('To do', 660, 460)
+      g.todo(660, 930, 470, 15, 54)
+    } },
+    { id: 'habits', name: 'Habit tracker', group: 'Planning', paper: 'plain', dated: 'month', draw(g, t) {
+      const d = parseYmd(t.date), y0 = d.getFullYear(), mo = d.getMonth(), days = new Date(y0, mo + 1, 0).getDate(), T = g.T
+      g.header(`${MONTHS[mo]} ${y0}`, 'Habit tracker')
+      const cx0 = 300, cw = 630 / 31, top = 214, rh = 70
+      g.text('Habit', 70, 194, 17)
+      for (let i = 1; i <= days; i++) {
+        const x = cx0 + (i - 1) * cw + cw / 2, wd = new Date(y0, mo, i).getDay()
+        g.text(String(i), x, 168, 12, { a: 'center', w: 600, c: T.strong })
+        g.text('SMTWTFS'[wd], x, 192, 11, { a: 'center', c: wd === 0 || wd === 6 ? T.acc : T.label })
+      }
+      g.line(70, top, 930, top)
+      for (let r = 0; r < 8; r++) {
+        const y = top + r * rh
+        g.line(70, y + rh, 930, y + rh, T.line)
+        for (let i = 1; i <= days; i++) g.check(cx0 + (i - 1) * cw + cw / 2 - 7, y + rh / 2 - 7, 14)
+      }
+      g.line(294, top, 294, top + 8 * rh)
+      g.label('Notes', 70, 846)
+      g.rules(70, 930, gridLines(884, 1340))
+    } },
+    { id: 'goals', name: 'Goals', group: 'Planning', paper: 'plain', draw(g) {
+      g.header('Goals', '')
+      g.label('Goal', 70, 170)
+      g.box(70, 186, 860, 110, true)
+      g.label('Why it matters', 70, 356)
+      g.rules(70, 930, [390, 428, 466])
+      g.label('Steps', 70, 540)
+      g.todo(70, 930, 550, 10, 56)
+      g.label('By when', 70, 1176)
+      g.line(70, 1226, 470, 1226, g.T.line)
+      g.label('Done', 520, 1176)
+      g.check(520, 1196, 30)
+    } },
+    { id: 'gratitude', name: 'Gratitude', group: 'Wellbeing', paper: 'plain', dated: 'day', draw(g, t) {
+      g.header(longDate(parseYmd(t.date)), 'Gratitude')
+      g.label("Today I'm grateful for", 70, 176)
+      g.numbered([238, 314, 390], 74)
+      g.label("Today's win", 70, 466)
+      g.rules(70, 930, [504, 542])
+      g.label('Affirmation', 70, 628)
+      g.box(70, 646, 860, 120, true)
+      g.label('Prompt of the day', 70, 836)
+      g.wrap(promptFor(t.date, 'g'), 860, 25).forEach((l, i) => g.text(l, 70, 880 + i * 34, 25, { c: g.T.strong }))
+      g.rules(70, 930, gridLines(960, 1340))
+    } },
+    { id: 'a369', name: 'Affirmations: 369', group: 'Wellbeing', paper: 'plain', dated: 'day', draw(g, t) {
+      g.header(longDate(parseYmd(t.date)), '369 method')
+      g.label('My affirmation', 70, 176)
+      g.box(70, 192, 860, 120, true)
+      const part = (name, n, labelY, ys) => { g.label(name, 70, labelY); g.text(`${n} times`, 930, labelY, 17, { a: 'right' }); g.numbered(ys, 74) }
+      part('Morning', 3, 384, [428, 466, 504])
+      part('Afternoon', 6, 580, gridLines(618, 808))
+      part('Evening', 9, 884, gridLines(922, 1226))
+      g.text('Write your affirmation three times in the morning, six in the afternoon and nine at night.', 500, 1300, 17, { a: 'center' })
+    } },
+    { id: 'scripting', name: 'Manifestation: scripting', group: 'Wellbeing', paper: 'plain', dated: 'day', draw(g, t) {
+      g.header(longDate(parseYmd(t.date)), 'Scripting')
+      g.label('My intention', 70, 176)
+      g.box(70, 192, 860, 100, true)
+      g.text('I am', 96, 254, 30, { w: 600, c: g.T.strong })
+      g.label("Write it as if it's already happened", 70, 362)
+      g.rules(70, 930, gridLines(390, 1074))
+      g.label('How it feels', 70, 1150)
+      g.rules(70, 930, [1188, 1226])
+      g.label('One step today', 70, 1302)
+      g.check(70, 1314, 26); g.line(110, 1340, 930, 1340, g.T.line)
+    } },
+    { id: 'journal', name: 'Journal with prompt', group: 'Wellbeing', paper: 'lined', dated: 'day', draw(g, t) {
+      g.header(longDate(parseYmd(t.date)), 'Journal')
+      g.box(70, 134, 860, 126, true)
+      g.text('Prompt of the day', 94, 170, 17)
+      g.wrap(promptFor(t.date, 'j'), 812, 25).forEach((l, i) => g.text(l, 94, 210 + i * 34, 25, { c: g.T.strong }))
+      g.rules(70, 930, gridLines(314, 1378))
+    } }
+  ]
+  const TPL = Object.fromEntries(TPLS.map((t) => [t.id, t]))
+  const GROUPS = ['Paper', 'Planning', 'Wellbeing']
+  // Draws the page's template; false when it has none (or one this copy doesn't know), so the paper is drawn.
+  function drawTemplate(ctx, tpl, T, hair) {
+    const def = tpl && TPL[tpl.id]
+    if (!def || !def.draw) return false
+    ctx.save()
+    def.draw(kit(ctx, T, hair), tpl)
+    ctx.restore()
+    return true
+  }
+  // The style a page shows (a template id, or its paper), and a fresh page meta for a style.
+  const styleOf = (pm) => (pm && pm.tpl && TPL[pm.tpl.id] && TPL[pm.tpl.id].draw ? pm.tpl.id : (pm && pm.paper) || 'lined')
+  const styleKey = (pm) => `${pm.paper || 'lined'}|${pm.tpl ? `${pm.tpl.id}:${pm.tpl.date || ''}` : ''}`
+  function makeStyle(id) {
+    const def = TPL[id] || TPL.lined
+    if (!def.draw) return { paper: def.id }
+    const today = new Date()
+    const date = def.dated === 'week' ? mondayOf(today) : def.dated === 'month' ? new Date(today.getFullYear(), today.getMonth(), 1) : today
+    return { paper: def.paper || 'plain', tpl: def.dated ? { id: def.id, v: 1, date: ymd(date) } : { id: def.id, v: 1 } }
+  }
+  function applyStyle(page, s) { page.paper = s.paper; if (s.tpl) page.tpl = s.tpl; else delete page.tpl; return page }
+
+  // Draws a page: o = { k (pixels per page unit), ox, oy, w, h, strokes, paper, tpl, tone, shadow, vis, hair, off }
+  function scene(ctx, o) {
+    const T = TONES[o.tone]
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, o.w, o.h)
+    ctx.setTransform(o.k, 0, 0, o.k, o.ox, o.oy)
+    if (o.shadow) {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = o.shadow; ctx.shadowOffsetY = o.shadow / 6
+      ctx.fillStyle = T.page; ctx.fillRect(0, 0, PW, PH); ctx.restore()
+    } else { ctx.fillStyle = T.page; ctx.fillRect(0, 0, PW, PH) }
+    if (!drawTemplate(ctx, o.tpl, T, o.hair)) drawPaper(ctx, o.paper, T, o.vis, o.hair)
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, PH); ctx.clip()
+    for (const pass of ['h', 'p']) {
+      for (const s of o.strokes) {
+        if (s.k !== pass) continue
+        const moved = o.off && o.off.ids.has(s.id)
+        const dx = moved ? o.off.dx : 0, dy = moved ? o.off.dy : 0
+        if (s.bb.x1 + dx < o.vis.x0 || s.bb.x0 + dx > o.vis.x1 || s.bb.y1 + dy < o.vis.y0 || s.bb.y0 + dy > o.vis.y1) continue
+        if (moved) { ctx.save(); ctx.translate(dx, dy); drawStroke(ctx, s, o.tone); ctx.restore() } else drawStroke(ctx, s, o.tone)
+      }
+    }
+    for (const t of o.texts || []) {
+      if (t.id === o.skipText) continue
+      if (!t.bb) layoutText(t)
+      const moved = o.off && o.off.tids && o.off.tids.has(t.id)
+      const dx = moved ? o.off.dx : 0, dy = moved ? o.off.dy : 0
+      if (t.bb.x1 + dx < o.vis.x0 || t.bb.x0 + dx > o.vis.x1 || t.bb.y1 + dy < o.vis.y0 || t.bb.y0 + dy > o.vis.y1) continue
+      if (moved) { ctx.save(); ctx.translate(dx, dy); drawText(ctx, t, o.tone); ctx.restore() } else drawText(ctx, t, o.tone)
+    }
+    ctx.restore()
+  }
+  // A page as a PNG: e = { strokes, texts }, pm the page (its paper and template).
+  function renderPng(e, pm, width, tone) {
+    const c = document.createElement('canvas')
+    c.width = width; c.height = Math.round(width * PH / PW)
+    const k = width / PW
+    scene(c.getContext('2d'), { k, ox: 0, oy: 0, w: c.width, h: c.height, strokes: e.strokes, texts: e.texts, paper: pm.paper || 'lined', tpl: pm.tpl, tone, shadow: 0, vis: { x0: 0, y0: 0, x1: PW, y1: PH }, hair: Math.max(1.2 / k, 0.9) })
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the picture.'))), 'image/png'))
+  }
+
+  // ---------- notes and saving
+  const curNote = () => st.notes.get(st.noteId)
+  const curPm = () => { const n = curNote(); return n && n.pages[clamp(st.pageIdx, 0, n.pages.length - 1)] }
+  const curE = () => { const pm = curPm(); return pm ? cache.get(pm.id) : null }
+  function entry(pm) {
+    let e = cache.get(pm.id)
+    if (!e) { e = { id: pm.id, strokes: [], texts: [], loadedFrom: null, dirty: false, version: 0, undo: [], redo: [], ready: false, loading: null }; cache.set(pm.id, e) }
+    return e
+  }
+  async function ensureLoaded(pm) {
+    const e = entry(pm)
+    const want = pm.file || null
+    if (e.ready && (e.loadedFrom === want || e.dirty)) return e
+    if (!want) { e.ready = true; return e }
+    if (e.loading) return e.loading
+    e.loading = (async () => {
+      try {
+        const blob = await O.files.get(want)
+        const page = decodePage(await blob.text())
+        if (!e.dirty) { e.strokes = page.strokes; e.texts = page.texts; e.loadedFrom = want; if (e.ready) { e.undo = []; e.redo = [] } }
+        e.error = null
+      } catch (err) { e.error = String((err && err.message) || err) }
+      e.ready = true; e.loading = null
+      return e
+    })()
+    return e.loading
+  }
+  // The typed text on a page, top to bottom.
+  const typedOf = (e) => [...(e.texts || [])].sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.text).join('\n\n')
+
+  async function updateNote(id, fn) {
+    const key = 'n:' + id
+    for (let attempt = 0; attempt < 6; attempt++) {
+      let cur, rev
+      if (O.data.read) { const r = await O.data.read(key); cur = r ? r.value : undefined; rev = r ? r.revision : undefined }
+      else cur = await O.data.get(key)
+      if ((cur === undefined || cur === null) && rev > 0) return null // deleted elsewhere
+      const base = cur ? clone(cur) : st.notes.has(id) ? clone(st.notes.get(id)) : null
+      if (!base) return null
+      const next = fn(base)
+      if (!next) return null
+      if (O.data.read && rev !== undefined) {
+        const res = await O.data.set(key, next, { ifRevision: rev })
+        if (res && res.ok === false) continue
+      } else await O.data.set(key, next)
+      st.notes.set(id, next)
+      return next
+    }
+    throw new Error('Someone else kept changing this note. Try again.')
+  }
+
+  const dirtyPages = new Map()
+  let saveT = 0, chain = Promise.resolve(), saveState = 'saved'
+  function setStatus(s) {
+    saveState = s
+    const el = $('status')
+    el.className = 'status' + (s === 'error' ? ' err' : '')
+    el.textContent = s === 'saving' ? 'Saving…' : s === 'unsaved' ? 'Edited' : s === 'error' ? 'Retrying…' : 'Saved'
+  }
+  // Saving stays off the pen's way: it waits for 2.5 s with nothing drawn, never runs while a stroke is in
+  // progress, and goes in the browser's idle time. The list's thumbnail is only made when leaving the page or the note.
+  const SAVE_QUIET_MS = 2500
+  const thumbsDue = new Map() // noteId -> the page whose picture becomes the note's thumbnail
+  function markDirty(e) {
+    e.dirty = true; e.version++
+    dirtyPages.set(e.id, st.noteId)
+    thumbsDue.set(st.noteId, e.id)
+    setStatus('unsaved')
+    scheduleSave(SAVE_QUIET_MS)
+  }
+  function scheduleSave(ms) { clearTimeout(saveT); saveT = setTimeout(quietSave, ms) }
+  function quietSave() {
+    const busy = () => act || penDown
+    if (busy()) { scheduleSave(SAVE_QUIET_MS); return }
+    const go = () => { if (busy()) scheduleSave(SAVE_QUIET_MS); else flush() }
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 0)
+  }
+  // flush(true) also makes the thumbnails that are due (leaving a page or note, or the app going away).
+  function flush(withThumbs) { clearTimeout(saveT); const run = () => saveAll(withThumbs === true); chain = chain.then(run, run); return chain }
+  async function saveAll(withThumbs) {
+    if (!dirtyPages.size && !(withThumbs && thumbsDue.size)) return
+    const t0 = performance.now()
+    setStatus('saving')
+    const jobs = [...dirtyPages]; dirtyPages.clear()
+    let failed = false
+    for (const [pageId, noteId] of jobs) {
+      const e = cache.get(pageId); if (!e) continue
+      const ver = e.version
+      const made = []
+      try {
+        const f = await O.files.put(new Blob([encodePage(e)], { type: 'application/json' }), { name: `page-${pageId}.json`, type: 'application/json' })
+        made.push(f.id)
+        const typed = typedOf(e).replace(/\s+/g, ' ').trim().slice(0, 400)
+        let oldFile = null
+        const n = await updateNote(noteId, (n) => {
+          const p = n.pages.find((p) => p.id === pageId); if (!p) return null
+          oldFile = p.file || null; p.file = f.id; p.count = e.strokes.length + e.texts.length
+          if (typed) p.tx = typed; else delete p.tx
+          n.updated = now()
+          return n
+        })
+        if (!n) { for (const id of made) O.files.remove(id).catch(() => {}); continue }
+        e.loadedFrom = f.id
+        if (e.version === ver) e.dirty = false
+        if (oldFile && !made.includes(oldFile)) O.files.remove(oldFile).catch(() => {})
+      } catch (err) {
+        for (const id of made) O.files.remove(id).catch(() => {})
+        dirtyPages.set(pageId, noteId); failed = true
+        console.warn('Pen Notes: save failed', err)
+      }
+    }
+    if (withThumbs) {
+      for (const [noteId, pageId] of [...thumbsDue]) {
+        const e = cache.get(pageId)
+        if (!e || !e.ready || dirtyPages.has(pageId)) continue
+        let thumb = null
+        try {
+          const n0 = st.notes.get(noteId), pm0 = n0 && n0.pages.find((p) => p.id === pageId)
+          if (!pm0) { thumbsDue.delete(noteId); continue }
+          const tn = tone()
+          thumb = await O.files.put(await renderPng(e, pm0, 360, tn), { name: `thumb-${noteId}.png`, type: 'image/png' })
+          let oldThumb = null
+          const n = await updateNote(noteId, (n) => { oldThumb = n.thumb || null; n.thumb = thumb.id; n.thumbTone = tn; return n })
+          if (!n) { O.files.remove(thumb.id).catch(() => {}); thumbsDue.delete(noteId); continue }
+          if (thumbsDue.get(noteId) === pageId) thumbsDue.delete(noteId)
+          if (oldThumb && oldThumb !== thumb.id) O.files.remove(oldThumb).catch(() => {})
+        } catch (err) {
+          if (thumb) O.files.remove(thumb.id).catch(() => {})
+          console.warn('Pen Notes: thumbnail failed', err)
+        }
+      }
+    }
+    if (failed) { setStatus('error'); clearTimeout(saveT); saveT = setTimeout(flush, 4000) }
+    else setStatus(dirtyPages.size ? 'unsaved' : 'saved')
+    if (dbg.on) { dbg.saves++; dbg.saveMs = performance.now() - t0 }
+    if (!$('list').hidden) renderList()
+  }
+  let settingsT = 0
+  function saveSettings() { clearTimeout(settingsT); settingsT = setTimeout(() => O.data.set('settings', st.settings).catch(() => {}), 500) }
+
+  // ---------- list
+  const fmtDate = (t) => {
+    const d = new Date(t), today = new Date()
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    if (d.toDateString() === today.toDateString()) return 'Today, ' + time
+    const y = new Date(today); y.setDate(today.getDate() - 1)
+    if (d.toDateString() === y.toDateString()) return 'Yesterday, ' + time
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })
+  }
+  // Search looks at the title, typed text and saved transcripts.
+  const haystack = (n) => [n.title || 'untitled note', ...n.pages.map((p) => `${p.tx || ''} ${p.text || ''}`)].join(' ').toLowerCase()
+  function renderList() {
+    const q = st.search.trim().toLowerCase()
+    const notes = [...st.notes.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0)).filter((n) => !q || haystack(n).includes(q))
+    const grid = $('grid')
+    if (!notes.length) {
+      grid.innerHTML = q ? `<div class="empty"><b>Nothing matches “${esc(st.search.trim())}”</b>Search looks at titles and typed text.</div>` : `<div class="empty">${svg('notebook')}<b>No notes yet</b>Tap New note to write with your pen or type.</div>`
+      return
+    }
+    grid.innerHTML = notes.map((n) => `<button class="card" data-id="${esc(n.id)}"><div class="th${n.thumbTone === 'light' ? ' light' : ''}" data-thumb="${esc(n.thumb || '')}"></div><div class="mt"><div class="t${n.title ? '' : ' un'}">${esc(n.title || 'Untitled note')}</div><div class="d">${esc(fmtDate(n.updated || n.created))} · ${n.pages.length} page${n.pages.length === 1 ? '' : 's'}</div></div></button>`).join('')
+    for (const el of grid.querySelectorAll('[data-thumb]')) {
+      const id = el.dataset.thumb
+      if (id) O.files.url(id).then((u) => { if (el.dataset.thumb === id) el.style.backgroundImage = `url("${u}")` }, () => {})
+    }
+  }
+  $('grid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openNote(c.dataset.id, 0) })
+  $('search').addEventListener('input', (e) => { st.search = e.target.value; renderList() })
+  $('newNote').innerHTML = svg('plus') + '<span>New note</span>'
+  $('searchIcon').outerHTML = svg('search')
+  $('newNote').addEventListener('click', () => newNote())
+  $('tplNew').innerHTML = svg('layout')
+  $('tplNew').addEventListener('click', () => openGallery('note'))
+
+  // A new note repeats the last style picked in the gallery (else the last note's paper); styleId picks one.
+  async function newNote(styleId) {
+    const id = uid(10)
+    if (styleId) { st.settings.lastStyle = styleId; saveSettings() }
+    const last = [...st.notes.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0]
+    const style = styleId || (TPL[st.settings.lastStyle] && st.settings.lastStyle) || (last && last.pages[0] && last.pages[0].paper) || 'lined'
+    const n = { id, title: '', created: now(), updated: now(), pages: [applyStyle({ id: uid(10) }, makeStyle(style))] }
+    st.notes.set(id, n)
+    const opened = openNote(id, 0)
+    // No pen on a Mac: a new lined or plain note opens ready to type on the first line.
+    if (form === 'desktop' && !n.pages[0].tpl) opened.then(() => { if (st.noteId !== id) return; setTool('text'); startEdit(newTextAt(PW * 0.1, 124 - 10), true) })
+    try { await O.data.set('n:' + id, n) } catch (err) { toast('Could not save the new note: ' + err.message) }
+  }
+
+  // ---------- editor
+  const surf = $('surface'), cvInk = $('cvInk')
+  const ictx = cvInk.getContext('2d')
+  // Device test switches (test overlay only, kept on this device): low-latency live canvas (default on) and
+  // predicted pen points (default off: they shot stray lines out past the nib).
+  const devOpt = (() => { try { return JSON.parse(localStorage.getItem('pn:dev') || '{}') || {} } catch (_) { return {} } })()
+  // Also raw pen input (pointerrawupdate, default on) and the Windows ink trail (navigator.ink, default OFF: the
+  // operating system draws a few milliseconds of ink ahead of the app, which could bring back stray lines at the nib).
+  const optDesync = () => devOpt.desync !== false, optPred = () => devOpt.pred === true, optRaw = () => devOpt.raw !== false, optTrail = () => devOpt.trail === true
+  function setDevOpt(k, v) { devOpt[k] = v; try { localStorage.setItem('pn:dev', JSON.stringify(devOpt)) } catch (_) {} }
+  let cvLive, cvOver, lctx, octx
+  // A canvas's low-latency mode is fixed when it's made, so switching it swaps in fresh live and overlay canvases.
+  function liveCanvases(fresh) {
+    if (fresh) for (const id of ['cvLive', 'cvOver']) $(id).replaceWith($(id).cloneNode(false))
+    cvLive = $('cvLive'); cvOver = $('cvOver')
+    const o = optDesync() ? { desynchronized: true } : {}
+    lctx = cvLive.getContext('2d', o) || cvLive.getContext('2d')
+    octx = cvOver.getContext('2d', o) || cvOver.getContext('2d')
+    setupInkTrail()
+  }
+  let inkPresenter = null, inkReq = 0
+  function setupInkTrail() {
+    const tok = ++inkReq
+    inkPresenter = null
+    if (!optTrail() || !navigator.ink || typeof navigator.ink.requestPresenter !== 'function') return
+    navigator.ink.requestPresenter({ presentationArea: cvLive }).then((p) => { if (tok === inkReq && optTrail()) inkPresenter = p }, () => {})
+  }
+  // Tells the system where our ink ends, so it can draw on from there. Pen strokes only (not highlighter or calligraphy).
+  function inkTrail(ev) {
+    if (!inkPresenter || !act || act.k !== 'p' || act.pt === 'c') return
+    const P = act.P
+    try { inkPresenter.updateInkTrailStartPoint(ev, { color: act.colour, diameter: Math.max(1, P[P.length - 1] * view.z) }) } catch (_) {}
+  }
+  liveCanvases(false)
+  const view = { z: 1, tx: 0, ty: 0, fit: true }
+  let vw = 0, vh = 0, dpr = 1, srect = { left: 0, top: 0 }
+  let sel = null // { ids:Set (strokes), tids:Set (text boxes), bb, dx, dy }
+  let act = null
+  let cursor = null
+  let editing = null // the text box being typed in: { t, isNew, before, ta }
+
+  function show(which) {
+    $('list').hidden = which !== 'list'
+    $('editor').hidden = which !== 'editor'
+    if (which === 'editor') requestAnimationFrame(resize)
+  }
+  const fitZ = () => Math.min(Math.max(0.1, (vw - PAD * 2) / PW), 1.15)
+  function fitView() { view.z = fitZ(); view.tx = (vw - PW * view.z) / 2; view.ty = PAD; view.fit = true; zoomChip() }
+  // What the keyboard covers while typing (Orbit says on the phone and iPad; the browser's own view says elsewhere).
+  const keyboardH = () => Math.max((O.viewport && O.viewport.keyboard) || 0, window.visualViewport ? Math.max(0, innerHeight - visualViewport.height) : 0)
+  function clampView() {
+    const ax = (t, size, v) => { const c = size * view.z; return c + PAD * 2 <= v ? (v - c) / 2 : clamp(t, v - c - PAD, PAD) }
+    view.tx = ax(view.tx, PW, vw)
+    const c = PH * view.z, extra = editing ? keyboardH() : 0
+    view.ty = c + PAD * 2 <= vh && !extra ? PAD : clamp(view.ty, vh - c - PAD - 70 - extra, PAD)
+  }
+  function zoomChip() {
+    const el = $('zoomChip'), pct = Math.round((view.z / fitZ()) * 100)
+    el.hidden = view.fit || Math.abs(pct - 100) < 3
+    el.textContent = pct + '%'
+  }
+  $('zoomChip').addEventListener('click', () => { fitView(); renderNow() })
+  function resize() {
+    if ($('editor').hidden) return
+    const r = surf.getBoundingClientRect()
+    if (!r.width || !r.height) return
+    const changed = r.width !== vw || r.height !== vh
+    vw = r.width; vh = r.height; srect = r
+    dpr = Math.min(window.devicePixelRatio || 1, 3)
+    for (const c of [cvInk, cvLive, cvOver]) {
+      c.width = Math.round(vw * dpr); c.height = Math.round(vh * dpr)
+      c.style.width = vw + 'px'; c.style.height = vh + 'px'
+    }
+    // While typing, the keyboard coming and going must not refit or jump the page.
+    if (editing) { clampView(); keepEditorVisible() }
+    else if (view.fit || (changed && view.z < fitZ() * 0.5)) fitView(); else clampView()
+    renderNow()
+  }
+  new ResizeObserver(() => resize()).observe(surf)
+  addEventListener('resize', () => { document.body.classList.toggle('phone', phoneLayout()); recheckForm(); if (st.noteId) buildTools() })
+  // Before any handler (New note included) acts on it, a pen or finger tells us this is a touch screen.
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'pen' || e.pointerType === 'touch') recheckForm(e.pointerType) }, true)
+  addEventListener('scroll', () => { if (editing && (scrollX || scrollY)) scrollTo(0, 0); srect = surf.getBoundingClientRect() }, true)
+  if (O.onViewport) O.onViewport(() => { if (editing) { clampView(); keepEditorVisible(); renderNow() } })
+
+  const toPage = (cx, cy) => ({ x: (cx - srect.left - view.tx) / view.z, y: (cy - srect.top - view.ty) / view.z })
+  const toScreen = (x, y) => ({ x: x * view.z + view.tx, y: y * view.z + view.ty })
+  const setT = (ctx) => ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.tx, dpr * view.ty)
+  const visRect = () => ({ x0: -view.tx / view.z, y0: -view.ty / view.z, x1: (vw - view.tx) / view.z, y1: (vh - view.ty) / view.z })
+  function clearCtx(ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height) }
+
+  // At most one redraw a frame. A full one wins over a fast one asked for in the same frame.
+  let rq = 0, rqFull = false
+  function requestRender() { rqFull = true; if (!rq) rq = requestAnimationFrame(runRq) }
+  function requestFast() { if (!rq) rq = requestAnimationFrame(runRq) }
+  function runRq() { rq = 0; const full = rqFull; rqFull = false; if (full) renderNow(); else renderFast() }
+  function renderNow() {
+    if (rq) { cancelAnimationFrame(rq); rq = 0; rqFull = false }
+    const pm = curPm(), e = curE()
+    if (!pm || !vw) return
+    const t0 = performance.now()
+    const off = sel && (sel.dx || sel.dy) ? sel : null
+    // The page's shadow is a CSS shadow on a div behind the canvas (canvas shadow blur is one of the slowest things to draw).
+    scene(ictx, { k: dpr * view.z, ox: dpr * view.tx, oy: dpr * view.ty, w: cvInk.width, h: cvInk.height, strokes: e && e.ready ? e.strokes : [], texts: e && e.ready ? e.texts : [], skipText: editing && editing.t.id, paper: pm.paper || 'lined', tpl: pm.tpl, tone: tone(), shadow: 0, vis: visRect(), hair: 1 / view.z, off })
+    setT(ictx)
+    placeShade()
+    drawOverlay()
+    placeSelbar()
+    placeEditor()
+    if (dbg.on) { dbg.full++; dbg.fullMs = performance.now() - t0 }
+  }
+  // The paper's shadow and colour behind the ink canvas, following the page.
+  const shade = $('pageShade')
+  let shadeKey = ''
+  function placeShade() {
+    const k = `${view.tx}|${view.ty}|${view.z}|${tone()}`
+    if (k === shadeKey) return
+    shadeKey = k
+    const s = shade.style
+    s.transform = `translate(${view.tx}px,${view.ty}px)`
+    s.width = PW * view.z + 'px'; s.height = PH * view.z + 'px'
+    s.background = TONES[tone()].page
+  }
+  // A picture of the whole page, used while panning and zooming so each frame is one copy instead of a full redraw.
+  // Kept to about 8 million pixels; it is drawn sharp from the strokes again when the gesture ends.
+  const pageCache = { c: null, key: '', k: 0 }
+  const CACHE_KMAX = Math.sqrt(8e6 / (PW * PH))
+  const cacheKey = (pm, e) => `${pm.id}|${e.version}|${e.loadedFrom}|${e.strokes.length}|${e.texts.length}|${styleKey(pm)}|${tone()}|${editing ? editing.t.id : ''}`
+  function buildPageCache(pm, e, k) {
+    if (!pageCache.c) pageCache.c = document.createElement('canvas')
+    const c = pageCache.c
+    c.width = Math.ceil(PW * k); c.height = Math.ceil(PH * k)
+    scene(c.getContext('2d'), { k, ox: 0, oy: 0, w: c.width, h: c.height, strokes: e.strokes, texts: e.texts, skipText: editing && editing.t.id, paper: pm.paper || 'lined', tpl: pm.tpl, tone: tone(), shadow: 0, vis: { x0: 0, y0: 0, x1: PW, y1: PH }, hair: 1 / view.z })
+    pageCache.k = k; pageCache.key = cacheKey(pm, e)
+  }
+  // Called as a pan, pinch or wheel starts: make sure the picture is current and sharp enough for this zoom.
+  function primePageCache() {
+    const pm = curPm(), e = curE()
+    if (!pm || !e || !e.ready || !vw) return
+    const want = Math.min(dpr * view.z, CACHE_KMAX)
+    if (!pageCache.c || pageCache.key !== cacheKey(pm, e) || pageCache.k < want * 0.98) buildPageCache(pm, e, want)
+  }
+  function renderFast() {
+    const pm = curPm(), e = curE()
+    if (!pm || !vw || !e || !e.ready || (sel && (sel.dx || sel.dy)) || (act && act.kind !== 'pan' && act.kind !== 'pinch')) { renderNow(); return }
+    const t0 = performance.now()
+    if (!pageCache.c || pageCache.key !== cacheKey(pm, e)) buildPageCache(pm, e, Math.min(dpr * view.z, CACHE_KMAX))
+    ictx.setTransform(1, 0, 0, 1, 0, 0)
+    ictx.clearRect(0, 0, cvInk.width, cvInk.height)
+    ictx.imageSmoothingEnabled = true
+    ictx.drawImage(pageCache.c, 0, 0, pageCache.c.width, pageCache.c.height, dpr * view.tx, dpr * view.ty, pageCache.c.width / pageCache.k * dpr * view.z, pageCache.c.height / pageCache.k * dpr * view.z)
+    setT(ictx)
+    placeShade()
+    drawOverlay()
+    placeSelbar()
+    placeEditor()
+    if (dbg.on) { dbg.fast++; dbg.fastMs = performance.now() - t0 }
+  }
+
+  function drawOverlay() {
+    clearCtx(octx)
+    setT(octx)
+    const z = view.z
+    if (act && act.kind === 'lasso' && act.pts.length > 1) {
+      octx.save()
+      octx.lineWidth = 1.5 / z; octx.setLineDash([6 / z, 5 / z]); octx.strokeStyle = getAccent()
+      octx.fillStyle = 'rgba(143,141,247,.08)'
+      octx.beginPath(); octx.moveTo(act.pts[0].x, act.pts[0].y)
+      for (const p of act.pts) octx.lineTo(p.x, p.y)
+      octx.closePath(); octx.fill(); octx.stroke(); octx.restore()
+    }
+    if (sel && sel.bb) {
+      const b = sel.bb, dx = sel.dx || 0, dy = sel.dy || 0
+      octx.save()
+      octx.lineWidth = 1.5 / z; octx.setLineDash([7 / z, 5 / z]); octx.strokeStyle = getAccent()
+      octx.fillStyle = 'rgba(143,141,247,.06)'
+      octx.beginPath(); octx.rect(b.x0 + dx - 6 / z, b.y0 + dy - 6 / z, b.x1 - b.x0 + 12 / z, b.y1 - b.y0 + 12 / z); octx.fill(); octx.stroke(); octx.restore()
+    }
+    if (cursor) {
+      octx.save()
+      octx.lineWidth = 1.2 / z
+      octx.strokeStyle = tone() === 'dark' ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)'
+      octx.beginPath(); octx.arc(cursor.x, cursor.y, Math.max(cursor.r, 1.5 / z), 0, TAU); octx.stroke()
+      octx.restore()
+    }
+  }
+  let accentCache = ''
+  const getAccent = () => accentCache || (accentCache = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#8f8df7')
+
+  // ---------- open / pages
+  async function openNote(id, idx) {
+    const n = st.notes.get(id); if (!n) return
+    commitEdit()
+    st.noteId = id; st.pageIdx = clamp(idx, 0, n.pages.length - 1)
+    sel = null; act = null
+    $('title').value = n.title || ''
+    show('editor')
+    buildTools(); updateBar()
+    setStatus(saveState === 'error' ? 'error' : dirtyPages.size ? 'unsaved' : 'saved')
+    await goPage(st.pageIdx)
+    coach()
+  }
+  async function goPage(i) {
+    const n = curNote(); if (!n) return
+    commitEdit()
+    clearSel()
+    const left = curPm()
+    st.pageIdx = clamp(i, 0, n.pages.length - 1)
+    const pm = curPm(), e = entry(pm)
+    if (left && left.id !== pm.id && thumbsDue.get(n.id) === left.id) flush(true) // leaving an edited page: save it with its thumbnail
+    view.fit = true
+    resize(); fitView()
+    $('loading').hidden = e.ready
+    renderNow(); updateBar()
+    await ensureLoaded(pm)
+    if (!curPm() || curPm().id !== pm.id) return
+    $('loading').hidden = true
+    if (e.error) toast('Could not open this page: ' + e.error)
+    renderNow(); updateBar()
+  }
+  function updateBar() {
+    const n = curNote(), e = curE(), pm = curPm()
+    if (!n) return
+    $('pageNo').textContent = `${st.pageIdx + 1} / ${n.pages.length}`
+    $('prevPage').disabled = st.pageIdx === 0
+    $('nextPage').disabled = st.pageIdx >= n.pages.length - 1
+    $('undoBtn').disabled = !e || !e.undo.length
+    $('redoBtn').disabled = !e || !e.redo.length
+    $('typedBtn').hidden = !(pm?.text || e?.texts.length)
+  }
+  $('prevPage').addEventListener('click', () => goPage(st.pageIdx - 1))
+  $('nextPage').addEventListener('click', () => goPage(st.pageIdx + 1))
+  // A plain tap on + repeats this page's style (dated templates get today's date); a long press opens the gallery.
+  let addPressT = 0, addLong = false
+  $('addPage').addEventListener('pointerdown', () => { clearTimeout(addPressT); addLong = false; addPressT = setTimeout(() => { addLong = true; openGallery('add') }, 450) })
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('addPage').addEventListener(ev, () => clearTimeout(addPressT))
+  $('addPage').addEventListener('contextmenu', (e) => e.preventDefault())
+  $('addPage').addEventListener('click', () => { clearTimeout(addPressT); if (addLong) { addLong = false; return } addPage() })
+  $('tplBtn').addEventListener('click', () => openGallery())
+  async function addPage(styleId) {
+    const n = curNote(); if (!n) return
+    const pm = curPm()
+    if (styleId) { st.settings.lastStyle = styleId; saveSettings() }
+    const page = applyStyle({ id: uid(10) }, makeStyle(styleId || styleOf(pm)))
+    const at = st.pageIdx + 1
+    n.pages.splice(at, 0, page); n.updated = now()
+    goPage(at)
+    try { await updateNote(n.id, (m) => { if (!m.pages.some((p) => p.id === page.id)) m.pages.splice(Math.min(at, m.pages.length), 0, page); m.updated = now(); return m }) } catch (err) { toast('Could not add the page: ' + err.message) }
+    updateBar()
+  }
+  $('backBtn').addEventListener('click', () => {
+    commitEdit(); commitTitle(); flush(true); st.noteId = null; act = null; show('list'); renderList()
+    if (pageCache.c) { pageCache.c.width = pageCache.c.height = 0; pageCache.c = null; pageCache.key = '' } // free the picture's memory
+  })
+  $('title').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur() })
+  $('title').addEventListener('blur', commitTitle)
+  function commitTitle() {
+    const n = curNote(); if (!n) return
+    const t = $('title').value.trim().slice(0, 80)
+    if (t === (n.title || '')) return
+    n.title = t
+    updateNote(n.id, (m) => { m.title = t; m.updated = now(); return m }).catch((err) => toast('Could not rename: ' + err.message))
+  }
+
+  // ---------- tools: each device keeps its own tool (a Mac types, an iPad writes)
+  const DEFAULT_TOOL = { desktop: 'text', tablet: 'pen', phone: 'pen' }
+  const curTool = () => (st.settings.tools && st.settings.tools[form]) || (form === 'tablet' && st.settings.tool) || DEFAULT_TOOL[form]
+  // Typing first where there's no pen: the Mac, phones, and an iPad until it has seen a Pencil.
+  const textFirst = () => form !== 'tablet' || !st.settings.pencilSeen
+  const TOOL_NAMES = { pen: 'Pen', hl: 'Highlighter', eraser: 'Eraser', lasso: 'Lasso', text: 'Text' }
+  const toolName = (t) => (t === 'pen' ? (PEN_TYPES.find((p) => p[0] === st.settings.penType) || PEN_TYPES[1])[1] : TOOL_NAMES[t] || t)
+  const hasOpts = (t) => t === 'pen' || t === 'hl' || t === 'text' || t === 'eraser'
+  let lastTool = null
+  const curColour = () => (PEN_COLORS[st.settings.penColor] === 'ink' ? TONES[tone()].ink : PEN_COLORS[st.settings.penColor])
+  function sizeButtons(t, cur) {
+    if (t === 'text') return [0, 1, 2].map((i) => `<button class="wd${cur === i ? ' on' : ''}" data-ts="${i}" aria-label="${['Small', 'Medium', 'Large'][i]} text" title="${['Small', 'Medium', 'Large'][i]}"><b style="font-size:${[13, 17, 22][i]}px">A</b></button>`).join('')
+    return [0, 1, 2].map((i) => `<button class="wd${cur === i ? ' on' : ''}" data-w="${i}" aria-label="${['Fine', 'Medium', 'Bold'][i]}" title="${['Fine', 'Medium', 'Bold'][i]}"><i style="${t === 'eraser' ? `width:${[10, 16, 24][i]}px;height:${[10, 16, 24][i]}px;border-radius:50%;background:transparent;border:2px solid currentColor;color:var(--text-2)` : `height:${[3, 6, 10][i]}px`}"></i></button>`).join('')
+  }
+  function swatches(t) {
+    const s = st.settings
+    if (t === 'hl') return HL_COLORS.map((c, i) => `<button class="sw${s.hlColor === i ? ' on' : ''}" data-hc="${i}" aria-label="Highlighter colour ${i + 1}"><i style="background:${c}"></i></button>`).join('')
+    return PEN_COLORS.map((c, i) => `<button class="sw${s.penColor === i ? ' on' : ''}" data-pc="${i}" aria-label="Colour ${i + 1}"><i style="background:${c === 'ink' ? TONES[tone()].ink : c}"></i></button>`).join('')
+  }
+  const curSize = (t) => (t === 'pen' ? st.settings.penW : t === 'hl' ? st.settings.hlW : t === 'text' ? st.settings.textSize : st.settings.erW)
+  function buildTools() {
+    document.body.classList.toggle('phone', phoneLayout())
+    const s = st.settings, t = curTool(), phone = phoneLayout()
+    surf.style.cursor = t === 'text' ? 'text' : 'crosshair'
+    const tool = (id, icon, label) => `<button class="ib${t === id ? ' on' : ''}${t === id && hasOpts(id) ? ' opts' : ''}" data-tool="${id}" aria-label="${label}" title="${label}">${svg(icon)}</button>`
+    const penBtn = tool('pen', s.penType === 'ball' ? 'ball' : s.penType === 'calli' ? 'calli' : 'fountain', `${toolName('pen')} (P): tap again for pen type, colour and size`)
+    const rest = tool('hl', 'hl', 'Highlighter (H)') + tool('eraser', 'eraser', 'Eraser (E)') + tool('lasso', 'lasso', 'Lasso: circle strokes or text to move them (L)')
+    const textBtn = tool('text', 'type', 'Text (T): tap the page to type')
+    let h = textFirst() ? textBtn + penBtn + rest : penBtn + rest + textBtn
+    h += '<span class="sep"></span>'
+    if (phone) {
+      // Phones: one button for colour, size and pen type, so the bar fits.
+      if (t !== 'lasso') {
+        const dot = t === 'eraser' ? 'background:transparent;border:2px solid var(--text-2)' : `background:${t === 'hl' ? HL_COLORS[s.hlColor] : curColour()}`
+        h += `<button class="sw ink" data-ink aria-label="Colour and size"><i style="${dot};width:${[16, 21, 26][curSize(t)]}px;height:${[16, 21, 26][curSize(t)]}px"></i></button>`
+      }
+    } else {
+      if (t === 'pen' || t === 'hl' || t === 'text') h += swatches(t) + '<span class="sep"></span>'
+      if (t !== 'lasso') h += sizeButtons(t, curSize(t))
+      if (t === 'lasso') h += '<span class="hint">Circle strokes or text, then drag them</span>'
+      if (touchScreen()) h += `<span class="sep"></span><button class="ib${fingerDraws() ? ' on' : ''}" data-finger aria-label="Draw with finger" title="Draw with finger">${svg('hand')}</button>`
+    }
+    $('tools').innerHTML = h
+  }
+  // One place for every colour, size and pen-type choice (toolbar and picker alike).
+  function choose(b) {
+    const s = st.settings, t = curTool()
+    if (b.dataset.pt) { s.penType = b.dataset.pt; if (t !== 'pen') setTool('pen') }
+    else if (b.dataset.pc) { s.penColor = +b.dataset.pc; if (editing) { editing.t.c = s.penColor === 0 ? 0 : PEN_COLORS[s.penColor]; styleEditor() } }
+    else if (b.dataset.hc) s.hlColor = +b.dataset.hc
+    else if (b.dataset.ts) { s.textSize = +b.dataset.ts; if (editing) { editing.t.size = s.textSize; styleEditor() } }
+    else if (b.dataset.w) { const w = +b.dataset.w; if (t === 'pen' || t === 'lasso') s.penW = w; else if (t === 'hl') s.hlW = w; else s.erW = w }
+    else return false
+    saveSettings(); buildTools()
+    if (editing) setTimeout(() => editing && editing.ta.focus({ preventScroll: true }), 0)
+    return true
+  }
+  // A long press on the pen opens its picker. The system's own long press may cancel the pointer first, so only
+  // lifting or sliding away stops it.
+  let pressT = 0, longPressed = false, pressAt = null
+  $('tools').addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-tool="pen"]'); if (!b) return
+    clearTimeout(pressT); longPressed = false; pressAt = { x: e.clientX, y: e.clientY }
+    pressT = setTimeout(() => { pressT = 0; longPressed = true; if (curTool() !== 'pen') setTool('pen'); openInk() }, 450)
+  })
+  $('tools').addEventListener('pointermove', (e) => { if (pressT && pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 10) { clearTimeout(pressT); pressT = 0 } })
+  $('tools').addEventListener('pointerup', () => { clearTimeout(pressT); pressT = 0; if (longPressed) setTimeout(() => { longPressed = false }, 400) })
+  $('tools').addEventListener('contextmenu', (e) => e.preventDefault())
+  // Keep the text box focused while picking its colour or size.
+  $('tools').addEventListener('mousedown', (e) => { if (editing) e.preventDefault() })
+  $('tools').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    clearTimeout(pressT); pressT = 0
+    if (longPressed) { longPressed = false; if (b.dataset.tool === 'pen') return }
+    if (b.dataset.tool) { if (b.dataset.tool === curTool() && hasOpts(b.dataset.tool)) openInk(); else setTool(b.dataset.tool); return }
+    if (b.dataset.ink !== undefined) { openInk(); return }
+    if (b.dataset.finger !== undefined) {
+      const s = st.settings
+      s.finger = { ...s.finger, [fingerKey()]: !fingerDraws() }
+      toast(fingerDraws() ? 'Your finger draws now. Two fingers still move the page.' : 'Only the pen draws now. Two fingers move the page.')
+      saveSettings(); buildTools(); return
+    }
+    choose(b)
+  })
+  function setTool(t) {
+    const cur = curTool()
+    if (cur === t) return
+    lastTool = cur
+    st.settings.tools = { ...(st.settings.tools || {}), [form]: t }
+    if (t !== 'lasso') clearSel()
+    if (t !== 'text') commitEdit()
+    saveSettings(); buildTools(); drawOverlay()
+  }
+  // The picker for the current tool: pen type, colour and size (opened by tapping the tool again, a long press,
+  // the phone's colour button, or the Pencil).
+  function openInk() {
+    let t = curTool()
+    if (!hasOpts(t)) { setTool('pen'); t = 'pen' }
+    const s = st.settings
+    const anchor = document.querySelector(`[data-tool="${t}"]`)
+    let html = ''
+    if (t === 'pen') html += `<div class="lab">Pen</div>${PEN_TYPES.map(([id, name, sub]) => `<button class="row${s.penType === id ? ' sel' : ''}" data-pt="${id}">${svg(id)}<span class="grow">${name}<span class="sub">${sub}</span></span></button>`).join('')}`
+    if (t !== 'eraser') html += `<div class="lab">Colour</div><div class="swrow">${swatches(t)}</div>`
+    html += `<div class="lab">${t === 'text' ? 'Text size' : 'Size'}</div><div class="swrow">${sizeButtons(t, curSize(t))}</div>`
+    const el = openSheet(html, false, anchor)
+    el.classList.add('ink')
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b && choose(b)) openInk() })
+  }
+
+  // ---------- input
+  const touches = new Map() // touch pointers: id -> { x, y, t, palm }
+  // penSeen: once a pen has touched or hovered, fingers never draw again this session (pen-first).
+  // penHoverAt: the pen was last hovering over the page then; a touch soon after is the writing hand landing.
+  // barrelId: the pen whose side button is held while it hovers.
+  let penDown = false, penUpAt = 0, penSeen = false, penHoverAt = -1e9, spaceDown = false, barrelId = null
+  const HOVER_PALM_MS = 300
+  const liveTouchIds = () => [...touches].filter(([, p]) => !p.palm).map(([id]) => id)
+  const coalesced = (e) => { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; return l && l.length ? l : [e] }
+  const predicted = (e) => { const l = e.getPredictedEvents ? e.getPredictedEvents() : null; return l && l.length ? l : [] }
+  const capture = (e) => { try { surf.setPointerCapture(e.pointerId) } catch (_) {} }
+  const perf = { moves: 0, ms: 0, max: 0 }
+  const onUi = (e) => e.target.closest && e.target.closest('.pager,.chip,.selbar,.coach,.tbox,.dbg button')
+
+  // ---------- test overlay (hidden): tap the save status five times quickly, or press Ctrl+Alt+D.
+  // Shows what the pen and screen report and how long drawing takes, to check each fix on a real device.
+  function dbgMove(e) {
+    const l = coalesced(e), pr = predicted(e)
+    dbg.moves++; dbg.pts += l.length
+    dbg.coal = l.length; if (l.length > dbg.coalMax) dbg.coalMax = l.length
+    dbg.pred = pr.length
+    dbg.type = e.pointerType + (e.buttons ? ' (down)' : ' (hover)')
+    dbg.pressure = e.pressure
+    dbg.tilt = `${e.tiltX || 0}/${e.tiltY || 0}`
+    dbg.size = `${Math.round(e.width)}×${Math.round(e.height)}`
+  }
+  function dbgFrame(t) {
+    if (!dbg.on) return
+    if (dbg.lastF) dbg.frames.push(t - dbg.lastF)
+    dbg.lastF = t
+    dbg.raf = requestAnimationFrame(dbgFrame)
+  }
+  function dbgPaint() {
+    const f = dbg.frames; dbg.frames = []
+    const avg = f.length ? f.reduce((a, b) => a + b, 0) / f.length : 0, worst = f.length ? Math.max(...f) : 0, long = f.filter((x) => x > 25).length
+    const p0 = dbg.perf0 || { moves: 0, ms: 0, max: 0 }, dm = perf.moves - p0.moves
+    dbg.perf0 = { moves: perf.moves, ms: perf.ms, max: perf.max }
+    const yes = (v) => (v ? 'yes' : 'no')
+    const live = lctx.getContextAttributes ? lctx.getContextAttributes() : {}
+    dbg.txt.textContent = [
+      `form ${form} · touch screen ${yes(touchScreen())} · pen seen ${yes(penSeen)} · finger draws ${yes(fingerDraws() && !penSeen)}`,
+      `last input ${dbg.type || '-'} · ${dbg.moves} moves/s · ${dbg.pts} points/s`,
+      `coalesced ${dbg.coal} (max ${dbg.coalMax}) · predicted ${dbg.pred}`,
+      `pressure ${(+dbg.pressure || 0).toFixed(2)} · tilt ${dbg.tilt || '-'} · contact ${dbg.size || '-'}`,
+      `frames ${avg.toFixed(1)} ms avg · ${worst.toFixed(1)} worst · ${long} over 25 ms`,
+      `move handler ${dm ? ((perf.ms - p0.ms) / dm).toFixed(2) : '0.00'} ms avg · ${perf.max.toFixed(2)} worst ever`,
+      `redraw full ${dbg.fullMs.toFixed(1)} ms (${dbg.full}) · fast ${dbg.fastMs.toFixed(1)} ms (${dbg.fast})`,
+      `last touch ${dbg.palm || '-'} · saves ${dbg.saves} (last ${dbg.saveMs.toFixed(0)} ms) · ${saveState}`,
+      `live canvas low-latency ${optDesync() ? 'on' : 'off'} (browser says ${live.desynchronized ? 'on' : 'off'}) · prediction ${optPred() ? 'on' : 'off'}`,
+      `raw pen input ${optRaw() ? 'on' : 'off'} (${RAW_OK ? 'supported' : 'not supported here'}, ${rawUsed} used) · ink trail ${optTrail() ? 'on' : 'off'} (${navigator.ink ? (inkPresenter ? 'running' : 'supported') : 'not supported here'}) · smoothing ${st.settings.smooth === 'off' ? 'direct' : st.settings.smooth}`
+    ].join('\n')
+    dbg.b1.textContent = 'Low-latency: ' + (optDesync() ? 'on' : 'off'); dbg.b2.textContent = 'Prediction: ' + (optPred() ? 'on' : 'off')
+    dbg.b3.textContent = 'Raw input: ' + (optRaw() ? 'on' : 'off'); dbg.b4.textContent = 'Ink trail: ' + (optTrail() ? 'on' : 'off')
+    dbg.moves = 0; dbg.pts = 0
+  }
+  function setDebug(on) {
+    if (on === dbg.on) return
+    dbg.on = on
+    if (on) {
+      dbg.el = document.createElement('div'); dbg.el.className = 'dbg'
+      dbg.txt = document.createElement('div'); const row = document.createElement('div'); row.className = 'dbgb'
+      dbg.b1 = document.createElement('button'); dbg.b2 = document.createElement('button')
+      dbg.b1.dataset.dbg = 'desync'; dbg.b2.dataset.dbg = 'pred'
+      dbg.b1.onclick = () => { setDevOpt('desync', !optDesync()); liveCanvases(true); resize(); drawOverlay(); dbgPaint() }
+      dbg.b2.onclick = () => { setDevOpt('pred', !optPred()); dbgPaint() }
+      dbg.b3 = document.createElement('button'); dbg.b4 = document.createElement('button')
+      dbg.b3.dataset.dbg = 'raw'; dbg.b4.dataset.dbg = 'trail'
+      dbg.b3.onclick = () => { setDevOpt('raw', !optRaw()); dbgPaint() }
+      dbg.b4.onclick = () => { setDevOpt('trail', !optTrail()); setupInkTrail(); dbgPaint() }
+      row.append(dbg.b1, dbg.b2, dbg.b3, dbg.b4); dbg.el.append(dbg.txt, row); surf.appendChild(dbg.el)
+      dbg.lastF = 0; dbg.frames = []; dbg.perf0 = null; dbg.coalMax = 0
+      dbg.raf = requestAnimationFrame(dbgFrame)
+      dbgPaint(); dbg.timer = setInterval(dbgPaint, 1000)
+    } else {
+      clearInterval(dbg.timer); cancelAnimationFrame(dbg.raf)
+      if (dbg.el) dbg.el.remove()
+      dbg.el = null
+    }
+  }
+  let statusTaps = []
+  $('status').addEventListener('pointerdown', () => {
+    const t = performance.now()
+    statusTaps = statusTaps.filter((x) => t - x < 2000).concat(t)
+    if (statusTaps.length >= 5) { statusTaps = []; setDebug(!dbg.on) }
+  })
+  addEventListener('keydown', (e) => { if (e.ctrlKey && e.altKey && e.code === 'KeyD') { e.preventDefault(); setDebug(!dbg.on) } })
+
+  surf.addEventListener('pointerdown', (e) => {
+    if (!st.noteId || onUi(e)) return
+    if (document.activeElement && document.activeElement !== document.body && document.activeElement !== (editing && editing.ta)) document.activeElement.blur()
+    srect = surf.getBoundingClientRect()
+    const type = e.pointerType
+    // Tapping off a text box finishes it; with the Text tool that tap does nothing else.
+    if (editing && !(type === 'touch' && (penDown || e.width > 46))) { commitEdit(); if (curTool() === 'text') return }
+    if (type === 'touch') {
+      // A palm: anything while the pen is down, just lifted or hovering close by, or a big contact.
+      const why = penDown ? 'pen down' : now() - penUpAt < 120 ? 'pen just lifted' : performance.now() - penHoverAt < HOVER_PALM_MS ? 'pen hovering' : e.width > 46 || e.height > 46 ? 'big contact' : ''
+      const palm = !!why
+      dbg.palm = why || 'not a palm'
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), palm })
+      if (palm) return
+      capture(e)
+      const ids = liveTouchIds()
+      if (ids.length >= 2) {
+        if (act && act.ptype === 'touch' && act.kind !== 'pinch') cancelAct(true)
+        if (!act) startPinch(ids[0], ids[1])
+        return
+      }
+      if (act) return
+      // Pen-first: after the pen has been seen, one finger only moves the page.
+      if (curTool() === 'text') startTool(e)
+      else if (fingerDraws() && !penSeen && now() - penUpAt > 400) startTool(e)
+      else startPan(e)
+      return
+    }
+    if (type === 'pen') {
+      // The side button pressed while hovering: nothing to draw yet; the touch that follows arrives as a move.
+      if ((e.buttons & 2) && !(e.buttons & 33)) { barrelId = e.pointerId; penHovering(); hover(e); return }
+      penStart(e)
+      return
+    }
+    if (act) return
+    if (e.button === 1 || (e.button === 0 && spaceDown)) { capture(e); startPan(e); return }
+    if (e.button !== 0) return
+    capture(e)
+    startTool(e)
+  })
+  // The pen touching down. The eraser end erases; the side button (barrel) held does what its setting says
+  // (eraser by default, or lasso, or nothing special).
+  const barrelTool = () => (st.settings.barrel === 'lasso' ? 'lasso' : st.settings.barrel === 'off' ? null : 'eraser')
+  function penStart(e) {
+    penSeen = true; penDown = true; hideCoach()
+    if (form === 'tablet' && !st.settings.pencilSeen) { st.settings.pencilSeen = true; saveSettings(); buildTools() }
+    for (const p of touches.values()) p.palm = true
+    if (act && act.ptype !== 'pen') cancelAct(true)
+    if (act) return
+    capture(e)
+    startTool(e, e.buttons & 32 ? 'eraser' : e.buttons & 2 ? barrelTool() : null)
+  }
+  // The pen hovering over the glass means the hand is about to land: any touch now is a palm, and a palm
+  // already moving the page puts it back.
+  function penHovering() {
+    penHoverAt = performance.now()
+    if (!penSeen) { penSeen = true; hideCoach() }
+    if (!touchUsed) recheckForm('pen')
+    for (const p of touches.values()) p.palm = true
+    if (act && act.ptype === 'touch') cancelAct(true)
+  }
+  surf.addEventListener('pointerover', (e) => { if (e.pointerType === 'pen' && !(e.buttons & 1)) penHovering() })
+  surf.addEventListener('pointermove', (e) => {
+    const t0 = performance.now()
+    if (dbg.on) dbgMove(e)
+    if (e.pointerType === 'pen') {
+      // Side button held, then the tip touches: a chorded press arrives as a move, not a pointerdown (also when
+      // the button's own press was missed, e.g. it went down out of range).
+      if (!act && !penDown && (barrelId === e.pointerId || (e.buttons & 2)) && (e.buttons & 1) && st.noteId && !onUi(e)) { penStart(e); return }
+      // The tip lifted with the side button still held: there's no pointerup until the button goes too.
+      if (act && penDown && act.ptype === 'pen' && act.pid === e.pointerId && e.buttons === 2) { barrelId = e.pointerId; onUp(false)(e); return }
+    }
+    if (e.pointerType === 'pen' && !(e.buttons & 1) && !penDown) penHovering()
+    if (e.pointerType === 'touch') {
+      const p = touches.get(e.pointerId)
+      if (p) { p.x = e.clientX; p.y = e.clientY }
+      if (act && act.kind === 'pinch') { if (act.ids.includes(e.pointerId)) updatePinch(); return }
+    }
+    if (!act) { if (e.pointerType !== 'touch') hover(e); return }
+    if (act.pid !== e.pointerId) return
+    if (act.kind === 'pan') { updatePan(e); return }
+    if (act.kind === 'texttap') { if (Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > 12) act = null; return }
+    const list = coalesced(e)
+    if (act.kind === 'draw') {
+      // With raw updates on, those points are already in; only take anything newer.
+      for (const ev of list) if (!act.rawSeen || ev.timeStamp > act.lastRawT) addPoint(ev)
+      act.pred = []; if (optPred() && act.k === 'p' && act.pt !== 'c') predPoint(predicted(e))
+      drawLive(); inkTrail(e)
+    }
+    else if (act.kind === 'erase') { for (const ev of list) eraseTo(ev) }
+    else if (act.kind === 'lasso') { for (const ev of list) lassoTo(ev); drawOverlay() }
+    else if (act.kind === 'move') moveTo(e)
+    const ms = performance.now() - t0
+    perf.moves++; perf.ms += ms; if (ms > perf.max) perf.max = ms
+  })
+  const onUp = (cancelled) => (e) => {
+    if (e.pointerType === 'touch') {
+      touches.delete(e.pointerId)
+      if (act && act.kind === 'pinch' && act.ids.includes(e.pointerId)) { endPinch(); return }
+    }
+    if (e.pointerType === 'pen') { penDown = false; penUpAt = now(); if (!e.buttons) barrelId = null }
+    if (!act || act.pid !== e.pointerId) return
+    if (act.kind === 'draw') { if (cancelled && act.ptype === 'touch') cancelAct(); else endStroke() }
+    else if (act.kind === 'erase') endErase()
+    else if (act.kind === 'lasso') endLasso()
+    else if (act.kind === 'move') endMove()
+    else if (act.kind === 'texttap') { act = null; if (!cancelled) textTap(e) }
+    else if (act.kind === 'pan') { act = null; renderNow() } // sharp again once the page stops moving
+    else act = null
+  }
+  // Windows latency: pointerrawupdate hands over pen points as they arrive instead of once a frame, and the
+  // live layer (a low-latency canvas) shows them at once. Pen strokes only; test switch "Raw pen input".
+  const RAW_OK = 'onpointerrawupdate' in window
+  let rawUsed = 0
+  surf.addEventListener('pointerrawupdate', (e) => {
+    if (!optRaw() || !act || act.kind !== 'draw' || act.pid !== e.pointerId || e.pointerType !== 'pen' || !(e.buttons & 1)) return
+    act.rawSeen = true; rawUsed++
+    for (const ev of coalesced(e)) if (ev.timeStamp > act.lastRawT) { addPoint(ev); act.lastRawT = ev.timeStamp }
+    drawLive(); inkTrail(e)
+  })
+  surf.addEventListener('pointerup', onUp(false))
+  surf.addEventListener('pointercancel', onUp(true))
+  surf.addEventListener('pointerleave', () => { if (!act && cursor) { cursor = null; drawOverlay() } })
+  // iOS: keep the page from scrolling, zooming or showing the magnifier while writing (text boxes behave normally).
+  for (const type of ['touchstart', 'touchmove']) surf.addEventListener(type, (e) => { if (e.cancelable && !onUi(e)) e.preventDefault() }, { passive: false })
+  // iOS only shows the keyboard for a focus made during the touch itself.
+  surf.addEventListener('touchend', () => { if (editing && document.activeElement !== editing.ta) editing.ta.focus({ preventScroll: true }) })
+  document.addEventListener('gesturestart', (e) => e.preventDefault())
+  surf.addEventListener('dblclick', (e) => e.preventDefault())
+  surf.addEventListener('contextmenu', (e) => { if (!onUi(e)) e.preventDefault() })
+
+  const penTypeCode = () => (st.settings.penType === 'ball' ? 'b' : st.settings.penType === 'calli' ? 'c' : undefined)
+  const penHalf = () => (st.settings.penType === 'ball' ? BALL_W : st.settings.penType === 'calli' ? CAL_W : PEN_W)[st.settings.penW] / 2
+  function hover(e) {
+    if (e.buttons & 1) return
+    // The eraser end (or the side button set to eraser) shows the eraser's ring.
+    const pen = e.pointerType === 'pen', eraserEnd = pen && ((e.buttons & 32) || ((e.buttons & 2) && barrelTool() === 'eraser'))
+    const p = toPage(e.clientX, e.clientY), t = eraserEnd ? 'eraser' : curTool()
+    if ((e.pointerType === 'pen' && t !== 'text' && t !== 'lasso') || t === 'eraser') {
+      cursor = { x: p.x, y: p.y, r: t === 'eraser' ? ER_R[st.settings.erW] : t === 'hl' ? HL_W[st.settings.hlW] / 2 : penHalf() }
+      drawOverlay()
+    } else if (cursor) { cursor = null; drawOverlay() }
+  }
+  function cancelAct(restore) {
+    if (!act) return
+    if (act.kind === 'pan') { if (restore) { view.tx = act.tx0; view.ty = act.ty0 } renderNow() }
+    if (act.kind === 'erase' && (act.action.items.length || act.action.titems.length)) { const e = curE(); e.undo.push(act.action); e.redo = []; markDirty(e); updateBar() }
+    if (act.kind === 'move' && sel) { sel.dx = sel.dy = 0; requestRender() }
+    const wasPinch = act.kind === 'pinch'
+    act = null
+    if (wasPinch) renderNow() // the page was drawn from its cached picture during the pinch
+    clearCtx(lctx); drawOverlay()
+  }
+
+  // pan and pinch
+  // While the page moves it is drawn from a cached picture of the page (renderFast); it is drawn sharp again when the gesture ends.
+  function startPan(e) { act = { kind: 'pan', pid: e.pointerId, ptype: e.pointerType, x0: e.clientX, y0: e.clientY, tx0: view.tx, ty0: view.ty }; primePageCache() }
+  function updatePan(e) { view.tx = act.tx0 + e.clientX - act.x0; view.ty = act.ty0 + e.clientY - act.y0; view.fit = false; clampView(); requestFast() }
+  function startPinch(a, b) {
+    const pa = touches.get(a), pb = touches.get(b)
+    primePageCache()
+    act = { kind: 'pinch', ptype: 'touch', ids: [a, b], d0: Math.max(Math.hypot(pa.x - pb.x, pa.y - pb.y), 1), mx: (pa.x + pb.x) / 2, my: (pa.y + pb.y) / 2, z0: view.z, tx0: view.tx, ty0: view.ty, t0: now(), moved: 0 }
+  }
+  function updatePinch() {
+    const pa = touches.get(act.ids[0]), pb = touches.get(act.ids[1]); if (!pa || !pb) return
+    const d = Math.max(Math.hypot(pa.x - pb.x, pa.y - pb.y), 1), mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2
+    const z = clamp(act.z0 * d / act.d0, fitZ() * 0.5, Math.min(fitZ() * 6, 8))
+    const px = (act.mx - srect.left - act.tx0) / act.z0, py = (act.my - srect.top - act.ty0) / act.z0
+    view.z = z; view.tx = mx - srect.left - px * z; view.ty = my - srect.top - py * z; view.fit = false
+    clampView()
+    act.moved = Math.max(act.moved, Math.abs(d - act.d0), Math.hypot(mx - act.mx, my - act.my))
+    zoomChip(); requestFast()
+  }
+  function endPinch() {
+    const tap = now() - act.t0 < 300 && act.moved < 14 && now() - penUpAt > 500
+    act = null
+    for (const p of touches.values()) p.palm = true // the finger still down doesn't start anything
+    if (tap) { if (undo()) toast('Undo') }
+    renderNow()
+  }
+  let wheelT = 0
+  surf.addEventListener('wheel', (e) => {
+    if (!st.noteId) return
+    e.preventDefault()
+    if (!wheelT) primePageCache()
+    clearTimeout(wheelT); wheelT = setTimeout(() => { wheelT = 0; if (!act) renderNow() }, 160)
+    srect = surf.getBoundingClientRect()
+    if (e.ctrlKey || e.metaKey) {
+      const cx = e.clientX - srect.left, cy = e.clientY - srect.top
+      const z = clamp(view.z * Math.exp(-e.deltaY * 0.01), fitZ() * 0.5, Math.min(fitZ() * 6, 8))
+      view.tx = cx - (cx - view.tx) * z / view.z; view.ty = cy - (cy - view.ty) * z / view.z; view.z = z
+    } else { view.tx -= e.deltaX; view.ty -= e.deltaY }
+    view.fit = false; clampView(); zoomChip(); requestFast()
+  }, { passive: false })
+
+  // tools
+  function startTool(e, forced) {
+    const pmE = curE(); if (!pmE || !pmE.ready) return
+    const tool = forced || curTool()
+    if (cursor) { cursor = null; drawOverlay() } // the hover ring mustn't stay behind at the stroke's start
+    if (sel && tool !== 'lasso') clearSel() // a lasso made with the side button ends when the pen writes
+    if (tool === 'pen' || tool === 'hl') startStroke(e, tool === 'pen' ? 'p' : 'h')
+    else if (tool === 'text') act = { kind: 'texttap', pid: e.pointerId, ptype: e.pointerType, x0: e.clientX, y0: e.clientY }
+    else if (tool === 'eraser') { act = { kind: 'erase', pid: e.pointerId, ptype: e.pointerType, last: toPage(e.clientX, e.clientY), action: { t: 'erase', items: [], titems: [] } }; eraseTo(e) }
+    else if (tool === 'lasso') {
+      if (sel && inSel(e)) { act = { kind: 'move', pid: e.pointerId, ptype: e.pointerType, p0: toPage(e.clientX, e.clientY) }; $('selbar').hidden = true; return }
+      clearSel()
+      act = { kind: 'lasso', pid: e.pointerId, ptype: e.pointerType, pts: [toPage(e.clientX, e.clientY)] }
+    }
+  }
+  function widthFor(ev) {
+    const s = st.settings
+    if (act.k === 'h') return HL_W[s.hlW]
+    const pen = ev.pointerType === 'pen'
+    let p = ev.pressure
+    if (pen) { if (!(p > 0)) p = act.lastP || 0.35; act.lastP = p; p = clamp(p, 0, 1) }
+    // Ballpoint: nearly even. Calligraphy: the nib's length, pressed wider.
+    if (act.pt === 'b') return BALL_W[s.penW] * (pen ? 0.94 + 0.12 * p : 1)
+    if (act.pt === 'c') return CAL_W[s.penW] * (pen ? 0.45 + 0.8 * Math.pow(p, 0.7) : 0.85)
+    const base = PEN_W[s.penW]
+    if (!pen) return base * 0.95
+    // A gentle curve with a small floor: the lightest touch still marks, and it rises evenly to a firm press.
+    let f = 0.22 + 1.1 * (1 - Math.pow(1 - p, 1.7))
+    let alt = typeof ev.altitudeAngle === 'number' ? ev.altitudeAngle : null
+    if (alt === null && (ev.tiltX || ev.tiltY)) {
+      const tx = Math.tan(ev.tiltX * Math.PI / 180), ty = Math.tan(ev.tiltY * Math.PI / 180)
+      alt = Math.atan(1 / Math.max(Math.hypot(tx, ty), 1e-6))
+    }
+    if (alt !== null && alt < 0.6) f *= 1 + (0.6 - alt) * 1.1 // a pen held flat shades a little wider
+    return base * f
+  }
+  function startStroke(e, k) {
+    const s = st.settings
+    const c = k === 'p' ? (PEN_COLORS[s.penColor] === 'ink' ? 0 : PEN_COLORS[s.penColor]) : HL_COLORS[s.hlColor]
+    // S: the Catmull-Rom samples of segments that can no longer change (done of them); dirty: what the live layer
+    // drew last frame. The live layer is not cleared here: the last stroke may still be on it for a frame or two
+    // (see clearLiveSoon), and it looks exactly like the ink under it.
+    // f: the One Euro filter's state; wr: each point's width before the start taper; cum: distance along the stroke
+    // to each point; tp/tl: the taper and its length (page units); lastRawT: the newest raw pen event used.
+    const pt = k === 'p' ? penTypeCode() : undefined, tp = k === 'p' && pt !== 'c' ? TAPER[pt === 'b' ? 'b' : 'f'] : null
+    act = { kind: 'draw', pid: e.pointerId, ptype: e.pointerType, k, pt, c, colour: k === 'p' ? penColour(c, tone()) : c, P: [], done: 0, S: [], dirty: null, pred: [], lastP: 0, raw: null, f: null, wr: [], cum: [], tp, tl: tp ? tp.len * (pt === 'b' ? BALL_W : PEN_W)[s.penW] : 0, rawSeen: false, lastRawT: -1 }
+    addPoint(e)
+    drawLive()
+  }
+  const smoothMode = () => SMOOTH[st.settings.smooth] || SMOOTH.light
+  // Points are kept at the saved precision (0.1 of a page unit) from the start, so the stroke you see while
+  // writing is exactly the stroke that is saved. Only new input is filtered: saved strokes are drawn as they are.
+  const r1 = (v) => Math.round(v * 10) / 10
+  const easeOut = (u) => { u = clamp(u, 0, 1); return 1 - (1 - u) * (1 - u) }
+  // The start taper at distance d along the stroke; strength 1 while writing (less for very short strokes on lift).
+  const startF = (a, d, k = 1) => (a.tp ? 1 - (1 - (a.tp.s + (1 - a.tp.s) * easeOut(d / a.tl))) * k : 1)
+  // One Euro filter: a low-pass filter whose cut-off rises with the pen's speed.
+  function euro(p, t, E) {
+    const f = act.f
+    if (!f) { act.f = { x: p.x, y: p.y, dx: 0, dy: 0, t }; return p }
+    let dt = (t - f.t) / 1000
+    if (!(dt > 0)) dt = 1 / 240
+    dt = Math.min(dt, 0.05); f.t = Math.max(f.t, t)
+    const ad = 1 / (1 + 1 / (TAU * dt)) // the speed itself is smoothed at 1 Hz
+    f.dx += ad * ((p.x - f.x) / dt - f.dx); f.dy += ad * ((p.y - f.y) / dt - f.dy)
+    const cut = E.mc + E.beta * Math.hypot(f.dx, f.dy) * view.z
+    // A pen that has stopped (same spot as last time) settles the ink onto the nib (it is never more than the lag cap away).
+    const still = f.rx !== undefined && Math.hypot(p.x - f.rx, p.y - f.ry) < 0.05
+    f.rx = p.x; f.ry = p.y
+    const a = still ? 1 : 1 / (1 + 1 / (TAU * cut * dt))
+    let x = f.x + a * (p.x - f.x), y = f.y + a * (p.y - f.y)
+    const lx = p.x - x, ly = p.y - y, l = Math.hypot(lx, ly), cap = E.lag / Math.max(view.z, 0.2)
+    if (l > cap) { x = p.x - lx * cap / l; y = p.y - ly * cap / l }
+    f.x = x; f.y = y
+    return { x, y }
+  }
+  function addPoint(ev) {
+    const raw = toPage(ev.clientX, ev.clientY), mode = smoothMode()
+    let w = widthFor(ev)
+    const P = act.P, n = P.length / 3
+    act.raw = raw
+    const p = mode.euro ? euro(raw, ev.timeStamp, mode.euro) : raw
+    if (!n) { act.wr.push(w); act.cum.push(0); P.push(r1(p.x), r1(p.y), r1(w * startF(act, 0))); return }
+    const lx = P[n * 3 - 3], ly = P[n * 3 - 2], lw = act.wr[n - 1]
+    w = lw + (w - lw) * (act.pt === 'b' ? Math.max(mode.ease, 0.8) : mode.ease)
+    if (Math.hypot(p.x - lx, p.y - ly) < mode.gap / Math.max(view.z, 0.4)) { act.wr[n - 1] = w; P[n * 3 - 1] = r1(w * startF(act, act.cum[n - 1])); return }
+    const x = r1(p.x), y = r1(p.y), d = act.cum[n - 1] + Math.hypot(x - lx, y - ly)
+    act.wr.push(w); act.cum.push(d)
+    P.push(x, y, r1(w * startF(act, d)))
+  }
+  // The pen's own position past the last point. Direct draws it while writing; smoothed ink ends at the filtered
+  // point (at most a pixel or two behind the nib, and on it once the pen stops) and reaches the pen on lift.
+  function rawEnd(a, lift) {
+    const P = a.P, n = P.length / 3
+    if (!a.raw || !n || (!lift && n < 2)) return []
+    const d = Math.hypot(a.raw.x - P[n * 3 - 3], a.raw.y - P[n * 3 - 2])
+    if (d <= 0.05 || (!lift && smoothMode().euro)) return []
+    return [r1(a.raw.x), r1(a.raw.y), P[n * 3 - 1]]
+  }
+  // The end taper, on a fresh array of points (pts is changed in place): widths thin over the last tl units.
+  function taperEnd(pts, a, k = 1) {
+    if (!a.tp) return pts
+    const n = pts.length / 3
+    let d = 0
+    for (let i = n - 1; i >= 0; i--) {
+      if (i < n - 1) d += Math.hypot(pts[i * 3 + 3] - pts[i * 3], pts[i * 3 + 4] - pts[i * 3 + 1])
+      if (d >= a.tl) break
+      pts[i * 3 + 2] = r1(pts[i * 3 + 2] * (1 - (1 - (a.tp.e + (1 - a.tp.e) * easeOut(d / a.tl))) * k))
+    }
+    return pts
+  }
+  // Prediction (test switch, off by default): only the furthest predicted point, kept to a short step straight on
+  // from the pen's last move. It can't turn back or sideways, so it can't draw a line the stroke never takes.
+  function predPoint(list) {
+    const ev = list[list.length - 1], P = act.P, n = P.length / 3, a = act.raw
+    if (!ev || !a || n < 2) return
+    const p = toPage(ev.clientX, ev.clientY), mx = a.x - P[n * 3 - 6], my = a.y - P[n * 3 - 5], ml = Math.hypot(mx, my)
+    if (ml < 0.05) return
+    const along = ((p.x - a.x) * mx + (p.y - a.y) * my) / ml
+    const step = Math.min(along, ml * 0.5, 6 / view.z)
+    if (step <= 0.05) return
+    act.pred.push(a.x + (mx / ml) * step, a.y + (my / ml) * step, P[n * 3 - 1])
+  }
+  // One renderer: the live stroke is drawn with drawStroke, the same code and the same samples as the saved stroke.
+  // Each frame only the area round the newest part is cleared and redrawn (the rest of the stroke can't change).
+  function drawLive() {
+    const a = act, P = a.P, nP = P.length / 3
+    if (!nP) return
+    // The end taper thins the newest points; prediction (test switch) carries on at the tapered end's width, and
+    // never moves the taper, so nothing is drawn wider than the stroke will be.
+    const pts = taperEnd(P.concat(rawEnd(a, false)), a)
+    for (let i = 0, w = pts[pts.length - 1]; i < a.pred.length; i += 3) pts.push(a.pred[i], a.pred[i + 1], w)
+    const n = pts.length / 3
+    // Segment i uses points i-1 to i+2; the last point's width can still change, so segments up to nP-4 are final,
+    // and only once their end point is out of the end taper's reach.
+    const cumEnd = a.cum[nP - 1]
+    while (a.done <= nP - 4 && cumEnd - a.cum[a.done + 1] >= a.tl) { segSamples(P, a.done, a.S, a.done === 0); a.done++ }
+    const S = a.S, keep = S.length
+    if (n === 1) S.push(pts[0], pts[1], pts[2] / 2)
+    else for (let i = a.done; i < n - 1; i++) segSamples(pts, i, S, i === 0)
+    // What changed: from two samples before the new part (their outline normals look at their neighbours) to the end.
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, wm = 0
+    for (let i = Math.max(0, keep - 6); i < S.length; i += 3) {
+      const x = S[i], y = S[i + 1]
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+      if (S[i + 2] > wm) wm = S[i + 2]
+    }
+    const s = { k: a.k, c: a.c, pt: a.pt, pts }
+    if (a.k === 'h') s._p = hlPath(S)
+    else if (a.pt === 'c') { const sh = calliShapes(S); s._p = sh[0]; s._d = sh[1] }
+    else { const sh = penShapes(S); s._p = sh[0]; s._d = sh[1] }
+    S.length = keep
+    const m = (a.k === 'h' ? pts[2] : wm * 2) + 3 / view.z
+    const box = { x0: x0 - m, y0: y0 - m, x1: x1 + m, y1: y1 + m }
+    const d = a.dirty ? { x0: Math.min(a.dirty.x0, box.x0), y0: Math.min(a.dirty.y0, box.y0), x1: Math.max(a.dirty.x1, box.x1), y1: Math.max(a.dirty.y1, box.y1) } : box
+    a.dirty = box
+    // Cleared and clipped on whole device pixels, so no half-cleared edge pixels leave seams in the ink.
+    const k = dpr * view.z, X0 = Math.floor(d.x0 * k + dpr * view.tx), Y0 = Math.floor(d.y0 * k + dpr * view.ty), X1 = Math.ceil(d.x1 * k + dpr * view.tx), Y1 = Math.ceil(d.y1 * k + dpr * view.ty)
+    lctx.setTransform(1, 0, 0, 1, 0, 0)
+    lctx.save()
+    lctx.beginPath(); lctx.rect(X0, Y0, X1 - X0, Y1 - Y0); lctx.clip()
+    lctx.clearRect(X0, Y0, X1 - X0, Y1 - Y0)
+    setT(lctx)
+    lctx.beginPath(); lctx.rect(0, 0, PW, PH); lctx.clip() // ink is clipped to the page, as on the ink layer
+    drawStroke(lctx, s, tone())
+    lctx.restore()
+  }
+  // The live layer is a low-latency canvas: it shows changes at once, while the ink layer shows them at the next
+  // frame. Clearing it two frames after the stroke lands on the ink layer avoids a frame with neither.
+  let liveTok = 0
+  function clearLiveSoon() {
+    const tok = ++liveTok
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (tok === liveTok && !(act && act.kind === 'draw')) clearCtx(lctx) }))
+  }
+  // The stroke as saved: up to where the pen lifted, with both tapers. Very short strokes (dots, ticks) taper
+  // less, so they don't shrink to nothing. Every change from the live stroke only makes it wider or longer.
+  function finalPts(a) {
+    const P = a.P.slice(), n = P.length / 3
+    if (!a.tp) return P.concat(rawEnd(a, true))
+    const tail = rawEnd(a, true), len = a.cum[n - 1] + (tail.length ? Math.hypot(tail[0] - P[n * 3 - 3], tail[1] - P[n * 3 - 2]) : 0)
+    const k = Math.min(1, len / (1.5 * a.tl))
+    if (k < 1) { for (let i = 0; i < n; i++) P[i * 3 + 2] = r1(a.wr[i] * startF(a, a.cum[i], k)); if (tail.length) tail[2] = P[n * 3 - 1] }
+    return taperEnd(P.concat(tail), a, k)
+  }
+  function endStroke() {
+    const a = act; act = null
+    const e = curE()
+    if (!e || !a.P.length) { clearCtx(lctx); drawOverlay(); return }
+    const pm = curPm(), pre = pm && pageCache.c ? cacheKey(pm, e) : null
+    const pts = finalPts(a)
+    const s = withBB(a.pt ? { id: uid(6), k: a.k, c: a.c, pts, pt: a.pt } : { id: uid(6), k: a.k, c: a.c, pts })
+    e.strokes.push(s)
+    e.undo.push({ t: 'add', s: [s] }); e.redo = []
+    if (a.k === 'p') {
+      setT(ictx); ictx.save(); ictx.beginPath(); ictx.rect(0, 0, PW, PH); ictx.clip(); drawStroke(ictx, s, tone()); ictx.restore()
+    } else renderNow()
+    clearLiveSoon()
+    markDirty(e); updateBar()
+    // Keep the pan and zoom picture current: a pen stroke goes on top, so it can be added without a rebuild.
+    if (a.k === 'p' && pre && pageCache.key === pre) {
+      const cx = pageCache.c.getContext('2d')
+      cx.setTransform(pageCache.k, 0, 0, pageCache.k, 0, 0); cx.save(); cx.beginPath(); cx.rect(0, 0, PW, PH); cx.clip(); drawStroke(cx, s, tone()); cx.restore()
+      pageCache.key = cacheKey(pm, e)
+    }
+  }
+
+  // ---------- typing: text boxes
+  const snapText = (t) => ({ id: t.id, x: t.x, y: t.y, w: t.w, size: t.size, c: t.c, text: t.text })
+  const textAt = (p) => { const e = curE(); if (!e) return null; for (let i = e.texts.length - 1; i >= 0; i--) { const b = e.texts[i].bb; if (p.x >= b.x0 - 6 && p.x <= b.x1 + 6 && p.y >= b.y0 - 4 && p.y <= b.y1 + 4) return e.texts[i] } return null }
+  // A new box where the page was tapped: on lined paper its first line rests on the nearest ruled line.
+  function newTextAt(x, y) {
+    const pm = curPm(), s = st.settings, size = s.textSize, S = TEXT_SIZES[size]
+    let tx = clamp(x, 24, PW - 160), ty
+    if ((pm.paper || 'lined') === 'lined') {
+      tx = Math.max(tx, 100)
+      const L = 124 + 38 * Math.max(0, Math.ceil((y - 124) / 38))
+      ty = L - S.lh + BASE_UP
+    } else ty = y - S.lh * 0.6
+    ty = clamp(ty, 0, PH - S.lh)
+    return { id: uid(6), x: tx, y: ty, w: Math.max(160, PW - 50 - tx), size, c: s.penColor === 0 ? 0 : PEN_COLORS[s.penColor], text: '' }
+  }
+  function textTap(e) {
+    const p = toPage(e.clientX, e.clientY), hit = textAt(p)
+    if (hit) startEdit(hit, false); else startEdit(newTextAt(p.x, p.y), true)
+  }
+  function startEdit(t, isNew) {
+    commitEdit()
+    const e = curE(); if (!e || !e.ready || !t) return
+    clearSel()
+    const ta = document.createElement('textarea')
+    ta.className = 'tbox'; ta.value = t.text; ta.rows = 1
+    ta.setAttribute('autocapitalize', 'sentences'); ta.setAttribute('aria-label', 'Text')
+    surf.appendChild(ta)
+    editing = { t, isNew, before: isNew ? null : snapText(t), ta }
+    ta.addEventListener('input', () => { t.text = ta.value; sizeEditor(); keepEditorVisible() })
+    ta.addEventListener('blur', () => setTimeout(() => { if (editing && editing.ta === ta && document.activeElement !== ta) commitEdit() }, 150))
+    ta.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); commitEdit() } })
+    styleEditor(); renderNow()
+    ta.focus({ preventScroll: true })
+    try { ta.setSelectionRange(ta.value.length, ta.value.length) } catch (_) {}
+    keepEditorVisible()
+  }
+  // The box is drawn in the page's scale. Below 16 px iOS zooms into a focused field, so it is drawn larger and scaled down.
+  function styleEditor() {
+    if (!editing) return
+    const { t, ta } = editing, S = TEXT_SIZES[t.size] || TEXT_SIZES[1], px = S.f * view.z, sc = px < 16 ? px / 16 : 1
+    ta.style.font = `${px / sc}px ${FONT}`
+    ta.style.lineHeight = (S.lh * view.z / sc) + 'px'
+    ta.style.width = (t.w * view.z / sc) + 'px'
+    ta.style.transform = `scale(${sc})`
+    ta.style.color = penColour(t.c, tone())
+    editing.z = view.z; editing.size = t.size
+    placeEditor(); sizeEditor()
+  }
+  function placeEditor() {
+    if (!editing) return
+    const { t, ta } = editing, S = TEXT_SIZES[t.size] || TEXT_SIZES[1]
+    if (editing.z !== view.z || editing.size !== t.size) { styleEditor(); return }
+    // CSS centres text in its line; move the box so its baseline lands where the canvas will draw it.
+    const cssBase = (S.lh - 1.19 * S.f) / 2 + 0.95 * S.f
+    const a = toScreen(t.x, t.y + (S.lh - BASE_UP - cssBase))
+    ta.style.left = a.x + 'px'; ta.style.top = a.y + 'px'
+  }
+  function sizeEditor() { if (!editing) return; const ta = editing.ta; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px' }
+  function keepEditorVisible() {
+    if (!editing) return
+    const { t } = editing, S = TEXT_SIZES[t.size] || TEXT_SIZES[1]
+    const lines = Math.max(1, editing.ta.value.split('\n').length)
+    const top = t.y * view.z + view.ty, bottom = (t.y + lines * S.lh) * view.z + view.ty
+    const limit = vh - keyboardH() - 16
+    let shift = 0
+    if (bottom > limit) shift = limit - bottom
+    if (top + shift < 8) shift = 8 - top
+    if (Math.abs(shift) > 0.5) { view.ty += shift; view.fit = false; renderNow() }
+  }
+  function commitEdit() {
+    if (!editing) return
+    const { t, isNew, before, ta } = editing
+    editing = null
+    const text = ta.value.replace(/\s+$/, '')
+    ta.remove()
+    const e = curE()
+    if (!e) return
+    const push = (a) => { e.undo.push(a); e.redo = []; markDirty(e) }
+    if (isNew) {
+      if (text.trim()) { t.text = text; layoutText(t); e.texts.push(t); push({ t: 'text', id: t.id, before: null, after: snapText(t), i: e.texts.length - 1 }) }
+    } else {
+      const i = e.texts.indexOf(t)
+      if (!text.trim()) { if (i >= 0) e.texts.splice(i, 1); push({ t: 'text', id: t.id, before, after: null, i }) }
+      else { t.text = text; layoutText(t); const after = snapText(t); if (JSON.stringify(after) !== JSON.stringify(before)) push({ t: 'text', id: t.id, before, after, i }) }
+    }
+    renderNow(); updateBar()
+  }
+
+  // ---------- eraser (whole strokes and text boxes)
+  function segDist(ax, ay, bx, by, px, py) {
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy
+    const t = l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0
+    return Math.hypot(ax + dx * t - px, ay + dy * t - py)
+  }
+  function segSeg(a, b, c, d) {
+    const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d)
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return 0
+    return Math.min(segDist(c.x, c.y, d.x, d.y, a.x, a.y), segDist(c.x, c.y, d.x, d.y, b.x, b.y), segDist(a.x, a.y, b.x, b.y, c.x, c.y), segDist(a.x, a.y, b.x, b.y, d.x, d.y))
+  }
+  function strokeHit(s, a, b, r) {
+    const P = s.pts, n = P.length / 3
+    if (n === 1) return segDist(a.x, a.y, b.x, b.y, P[0], P[1]) <= r + P[2] / 2
+    for (let i = 0; i < n - 1; i++) {
+      const c = { x: P[i * 3], y: P[i * 3 + 1] }, d = { x: P[i * 3 + 3], y: P[i * 3 + 4] }
+      if (segSeg(a, b, c, d) <= r + Math.max(P[i * 3 + 2], P[i * 3 + 5]) / 2) return true
+    }
+    return false
+  }
+  function boxHit(bb, a, b, r) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(r / 2, 1)))
+    for (let i = 0; i <= steps; i++) {
+      const x = a.x + (b.x - a.x) * i / steps, y = a.y + (b.y - a.y) * i / steps
+      if (x >= bb.x0 - r && x <= bb.x1 + r && y >= bb.y0 - r && y <= bb.y1 + r) return true
+    }
+    return false
+  }
+  function eraseTo(ev) {
+    const b = toPage(ev.clientX, ev.clientY), a = act.last, r = ER_R[st.settings.erW]
+    const e = curE(); let hit = false
+    const x0 = Math.min(a.x, b.x) - r, x1 = Math.max(a.x, b.x) + r, y0 = Math.min(a.y, b.y) - r, y1 = Math.max(a.y, b.y) + r
+    for (let i = e.strokes.length - 1; i >= 0; i--) {
+      const s = e.strokes[i]
+      if (s.bb.x1 < x0 || s.bb.x0 > x1 || s.bb.y1 < y0 || s.bb.y0 > y1) continue
+      if (strokeHit(s, a, b, r)) { e.strokes.splice(i, 1); act.action.items.push({ s, i }); hit = true }
+    }
+    for (let i = e.texts.length - 1; i >= 0; i--) {
+      if (boxHit(e.texts[i].bb, a, b, r)) { act.action.titems.push({ x: e.texts[i], i }); e.texts.splice(i, 1); hit = true }
+    }
+    act.last = b
+    cursor = { x: b.x, y: b.y, r }
+    if (hit) requestRender(); else drawOverlay() // one redraw a frame, however many points hit
+  }
+  function endErase() {
+    const a = act; act = null; cursor = null
+    const e = curE()
+    if (a.action.items.length || a.action.titems.length) { e.undo.push(a.action); e.redo = []; markDirty(e) }
+    drawOverlay(); updateBar()
+  }
+
+  // ---------- lasso and moving a selection (strokes and text boxes)
+  function lassoTo(ev) {
+    const p = toPage(ev.clientX, ev.clientY), l = act.pts[act.pts.length - 1]
+    if (Math.hypot(p.x - l.x, p.y - l.y) > 2 / view.z) act.pts.push(p)
+  }
+  function inPoly(x, y, poly) {
+    let inside = false
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j]
+      if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+    }
+    return inside
+  }
+  function endLasso() {
+    const poly = act.pts; act = null
+    const e = curE(), ids = new Set(), tids = new Set()
+    if (poly.length > 4) {
+      for (const s of e.strokes) {
+        let inside = 0; const n = s.pts.length / 3
+        for (let i = 0; i < n; i++) if (inPoly(s.pts[i * 3], s.pts[i * 3 + 1], poly)) inside++
+        if (inside / n >= 0.5) ids.add(s.id)
+      }
+      for (const t of e.texts) if (inPoly((t.bb.x0 + t.bb.x1) / 2, (t.bb.y0 + t.bb.y1) / 2, poly)) tids.add(t.id)
+    }
+    if (ids.size || tids.size) { sel = { ids, tids, bb: null, dx: 0, dy: 0 }; selBB() } else sel = null
+    drawOverlay(); placeSelbar()
+  }
+  function selBB() {
+    const e = curE(); let b = null
+    const grow = (x) => { b = b ? { x0: Math.min(b.x0, x.x0), y0: Math.min(b.y0, x.y0), x1: Math.max(b.x1, x.x1), y1: Math.max(b.y1, x.y1) } : { ...x } }
+    for (const s of e.strokes) if (sel.ids.has(s.id)) grow(s.bb)
+    for (const t of e.texts) if (sel.tids.has(t.id)) grow(t.bb)
+    if (!b) { sel = null; return }
+    sel.bb = b
+  }
+  function inSel(e) {
+    const p = toPage(e.clientX, e.clientY), b = sel.bb, m = 16 / view.z
+    return p.x >= b.x0 - m && p.x <= b.x1 + m && p.y >= b.y0 - m && p.y <= b.y1 + m
+  }
+  function moveTo(ev) {
+    const p = toPage(ev.clientX, ev.clientY)
+    sel.dx = p.x - act.p0.x; sel.dy = p.y - act.p0.y
+    requestRender()
+  }
+  function endMove() {
+    act = null
+    const { dx, dy } = sel
+    sel.dx = sel.dy = 0
+    if (Math.abs(dx) + Math.abs(dy) > 0.2) { const e = curE(); shift(e, sel.ids, sel.tids, dx, dy); e.undo.push({ t: 'move', ids: [...sel.ids], tids: [...sel.tids], dx, dy }); e.redo = []; markDirty(e); selBB() }
+    renderNow(); updateBar()
+  }
+  function shift(e, ids, tids, dx, dy) {
+    const set = ids instanceof Set ? ids : new Set(ids), tset = tids instanceof Set ? tids : new Set(tids || [])
+    for (const s of e.strokes) if (set.has(s.id)) { for (let i = 0; i < s.pts.length; i += 3) { s.pts[i] = Math.round((s.pts[i] + dx) * 10) / 10; s.pts[i + 1] = Math.round((s.pts[i + 1] + dy) * 10) / 10 } withBB(s) }
+    for (const t of e.texts) if (tset.has(t.id)) { t.x = Math.round((t.x + dx) * 10) / 10; t.y = Math.round((t.y + dy) * 10) / 10; layoutText(t) }
+  }
+  function clearSel() { if (sel) { sel = null; $('selbar').hidden = true; drawOverlay() } }
+  function placeSelbar() {
+    const bar = $('selbar')
+    if (!sel || !sel.bb || act) { bar.hidden = true; return }
+    const a = toScreen((sel.bb.x0 + sel.bb.x1) / 2, sel.bb.y0)
+    bar.hidden = false
+    bar.style.left = clamp(a.x, 90, vw - 90) + 'px'
+    bar.style.top = clamp(a.y - 14, 60, vh - 20) + 'px'
+  }
+  $('selbar').innerHTML = `<button class="del" data-a="del">${svg('trash')}Delete</button><button data-a="done">${svg('x')}Done</button>`
+  $('selbar').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return
+    if (b.dataset.a === 'del') deleteSel()
+    clearSel(); renderNow()
+  })
+  function deleteSel() {
+    const e = curE(); if (!sel || !e) return
+    const action = { t: 'erase', items: [], titems: [] }
+    for (let i = e.strokes.length - 1; i >= 0; i--) if (sel.ids.has(e.strokes[i].id)) { action.items.push({ s: e.strokes[i], i }); e.strokes.splice(i, 1) }
+    for (let i = e.texts.length - 1; i >= 0; i--) if (sel.tids.has(e.texts[i].id)) { action.titems.push({ x: e.texts[i], i }); e.texts.splice(i, 1) }
+    if (action.items.length || action.titems.length) { e.undo.push(action); e.redo = []; markDirty(e) }
+    updateBar()
+  }
+
+  // ---------- undo and redo
+  function apply(e, a, back) {
+    const removeIds = (ids) => { const set = new Set(ids); e.strokes = e.strokes.filter((s) => !set.has(s.id)) }
+    const removeTexts = (ids) => { const set = new Set(ids); e.texts = e.texts.filter((t) => !set.has(t.id)) }
+    if (a.t === 'add') { if (back) removeIds(a.s.map((s) => s.id)); else e.strokes.push(...a.s) }
+    else if (a.t === 'erase') {
+      const titems = a.titems || []
+      if (back) {
+        for (let k = a.items.length - 1; k >= 0; k--) e.strokes.splice(Math.min(a.items[k].i, e.strokes.length), 0, a.items[k].s)
+        for (let k = titems.length - 1; k >= 0; k--) e.texts.splice(Math.min(titems[k].i, e.texts.length), 0, titems[k].x)
+      } else { removeIds(a.items.map((x) => x.s.id)); removeTexts(titems.map((x) => x.x.id)) }
+    } else if (a.t === 'move') shift(e, a.ids, a.tids, back ? -a.dx : a.dx, back ? -a.dy : a.dy)
+    else if (a.t === 'text') {
+      const target = back ? a.before : a.after, i = e.texts.findIndex((x) => x.id === a.id)
+      if (!target) { if (i >= 0) e.texts.splice(i, 1) }
+      else { const obj = layoutText({ ...target }); if (i >= 0) e.texts[i] = obj; else e.texts.splice(Math.min(a.i >= 0 ? a.i : e.texts.length, e.texts.length), 0, obj) }
+    }
+  }
+  function undo() { commitEdit(); const e = curE(); if (!e || act || !e.undo.length) return false; const a = e.undo.pop(); apply(e, a, true); e.redo.push(a); clearSel(); markDirty(e); renderNow(); updateBar(); return true }
+  function redo() { commitEdit(); const e = curE(); if (!e || act || !e.redo.length) return false; const a = e.redo.pop(); apply(e, a, false); e.undo.push(a); clearSel(); markDirty(e); renderNow(); updateBar(); return true }
+  $('undoBtn').addEventListener('click', undo)
+  $('redoBtn').addEventListener('click', redo)
+
+  addEventListener('keydown', (e) => {
+    const typing = e.target.closest && e.target.closest('input,textarea')
+    if (e.key === ' ' && !typing) spaceDown = true
+    if ($('editor').hidden || typing) return
+    const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase()
+    if (m && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo() }
+    else if (m && k === 'y') { e.preventDefault(); redo() }
+    else if (m) return
+    else if (k === 'p') setTool('pen')
+    else if (k === 'h') setTool('hl')
+    else if (k === 'e') setTool('eraser')
+    else if (k === 'l') setTool('lasso')
+    else if (k === 't') setTool('text')
+    else if (k === '0') { fitView(); renderNow() }
+    else if ((k === 'backspace' || k === 'delete') && sel) { deleteSel(); clearSel(); renderNow() }
+    else if (k === 'escape') { if (sel) { clearSel(); renderNow() } else closeSheet() }
+    else if (k === 'arrowleft') goPage(st.pageIdx - 1)
+    else if (k === 'arrowright') goPage(st.pageIdx + 1)
+  })
+  addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false })
+
+  // ---------- sheets, toast, coach
+  let toastT = 0
+  function toast(text) {
+    const el = $('toastx')
+    if ($('editor').hidden) { if (O.toast) O.toast(text).catch(() => {}); return }
+    el.textContent = text; el.style.opacity = 1
+    clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = 0 }, 2400)
+  }
+  function closeSheet() { $('sheetRoot').innerHTML = '' }
+  // A sheet: centred, top right, or (anchor) just under a toolbar button. Phones show it from the bottom.
+  function openSheet(html, center, anchor) {
+    $('sheetRoot').innerHTML = `<div class="back"></div><div class="sheet${center ? ' center' : ''}">${html}</div>`
+    // The finger lifting after a long press lands on the backdrop: that isn't a tap to close.
+    const openedAt = now()
+    $('sheetRoot').querySelector('.back').addEventListener('click', () => { if (now() - openedAt > 500) closeSheet() })
+    const el = $('sheetRoot').querySelector('.sheet')
+    if (anchor && !phoneLayout()) {
+      const r = anchor.getBoundingClientRect()
+      el.style.right = 'auto'
+      el.style.left = clamp(r.left - 12, 8, innerWidth - 348) + 'px'
+      el.style.top = (r.bottom + 8) + 'px'
+    }
+    return el
+  }
+  function coach() {
+    if (st.settings.coached || form !== 'tablet' || penSeen) return
+    const el = $('coach')
+    el.innerHTML = '<b>Write with your Apple Pencil</b>Your hand can rest on the screen. Two fingers move and zoom the page, and a two-finger tap undoes. Tap the Text tool to type instead.<br><button>Got it</button>'
+    el.hidden = false
+    el.querySelector('button').onclick = hideCoach
+  }
+  function hideCoach() { if (!$('coach').hidden) { $('coach').hidden = true; st.settings.coached = true; saveSettings() } }
+
+  // More menu
+  const seg = (g, items, cur) => `<div class="seg" data-g="${g}">${items.map(([v, label]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${label}</button>`).join('')}</div>`
+  $('moreBtn').addEventListener('click', () => {
+    commitEdit()
+    const pm = curPm(), s = st.settings
+    const el = openSheet(`
+      <button class="row" data-a="style">${svg('layout')}<span class="grow">Page style<span class="sub">${esc((TPL[styleOf(pm)] || TPL.lined).name)}: paper and templates</span></span></button>
+      <div class="lab">Paper colour</div>
+      ${seg('tone', [['auto', 'Match Orbit'], ['dark', 'Dark'], ['light', 'Light']], s.tone === 'dark' || s.tone === 'light' ? s.tone : 'auto')}
+      <div class="lab">Smoothing</div>
+      ${seg('smooth', [['off', 'Direct'], ['light', 'Light'], ['medium', 'Medium']], SMOOTH[s.smooth] ? s.smooth : 'light')}
+      ${form === 'tablet' ? `<div class="lab">Pencil double-tap and squeeze</div>${seg('pencil', [['follow', 'Like iPad'], ['eraser', 'Eraser'], ['last', 'Last tool'], ['off', 'Off']], s.pencilTap || 'follow')}` : ''}
+      ${touchScreen() || penSeen ? `<div class="lab">Pen side button (held)</div>${seg('barrel', [['eraser', 'Eraser'], ['lasso', 'Lasso'], ['off', 'Off']], s.barrel === 'lasso' || s.barrel === 'off' ? s.barrel : 'eraser')}` : ''}
+      <div style="height:8px"></div>
+      ${touchScreen() ? `<button class="row" data-a="finger">${svg('hand')}<span class="grow">Draw with finger<span class="sub">Off: only the pen draws, so your hand can rest on the page</span></span><span class="tog${fingerDraws() ? ' on' : ''}"></span></button>` : ''}
+      <button class="row" data-a="export">${svg('image')}<span class="grow">Save page as image<span class="sub">To Photos or Files</span></span></button>
+      <button class="row" data-a="clear">${svg('clear')}<span class="grow">Clear this page</span></button>
+      <button class="row danger" data-a="delpage">${svg('trash')}<span class="grow">Delete this page</span></button>
+      <button class="row danger" data-a="delnote">${svg('trash')}<span class="grow">Delete this note</span></button>`)
+    el.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('button'); if (!b) return
+      const g = b.parentElement.dataset.g
+      if (g === 'tone') { s.tone = b.dataset.v; saveSettings(); buildTools(); renderNow(); closeSheet(); dirtyThumb(); return }
+      if (g === 'smooth' || g === 'pencil' || g === 'barrel') {
+        if (g === 'smooth') s.smooth = b.dataset.v; else if (g === 'barrel') s.barrel = b.dataset.v; else s.pencilTap = b.dataset.v
+        saveSettings()
+        for (const x of b.parentElement.children) x.classList.toggle('on', x === b)
+        return
+      }
+      const a = b.dataset.a
+      if (a === 'style') { openGallery('page'); return }
+      if (a === 'finger') { s.finger = { ...s.finger, [fingerKey()]: !fingerDraws() }; saveSettings(); buildTools(); b.querySelector('.tog').classList.toggle('on', fingerDraws()); return }
+      if (a === 'export') { closeSheet(); exportPage(); return }
+      if (a === 'clear') { closeSheet(); clearPage(); return }
+      if (a === 'delpage' || a === 'delnote') {
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.querySelector('.grow').firstChild.textContent = 'Tap again to delete'; return }
+        closeSheet()
+        if (a === 'delpage') deletePage(); else deleteNote()
+      }
+    })
+  })
+  function dirtyThumb() { const e = curE(); if (e && e.ready) markDirty(e) }
+  // Changing a page's style swaps only its paper and template: the ink stays exactly where it is.
+  async function setStyle(id) {
+    const n = curNote(), pm = curPm(); if (!pm) return
+    const s = makeStyle(id)
+    st.settings.lastStyle = id; saveSettings()
+    applyStyle(pm, s); renderNow()
+    try { await updateNote(n.id, (m) => { const q = m.pages.find((x) => x.id === pm.id); if (q) applyStyle(q, s); m.updated = now(); return m }); dirtyThumb() } catch (err) { toast('Could not change the page style: ' + err.message) }
+  }
+  // The gallery: paper and templates with big previews drawn by the same code as the page.
+  // mode: 'page' (change this page), 'add' (a new page after this one) or 'note' (a new note).
+  const previewCache = { key: '', urls: {} }
+  function previews() {
+    const tn = tone(), w = Math.round(124 * Math.min(window.devicePixelRatio || 1, 2)), key = `${tn}|${w}|${ymd(new Date())}`
+    if (previewCache.key === key) return previewCache.urls
+    const c = document.createElement('canvas'), k = w / PW, urls = {}
+    c.width = w; c.height = Math.round(w * PH / PW)
+    for (const t of TPLS) {
+      const s = makeStyle(t.id)
+      scene(c.getContext('2d'), { k, ox: 0, oy: 0, w: c.width, h: c.height, strokes: [], texts: [], paper: s.paper, tpl: s.tpl, tone: tn, shadow: 0, vis: { x0: 0, y0: 0, x1: PW, y1: PH }, hair: Math.max(1 / k, 0.9) })
+      urls[t.id] = c.toDataURL('image/png')
+    }
+    previewCache.key = key; previewCache.urls = urls
+    return urls
+  }
+  function openGallery(mode) {
+    commitEdit()
+    const pm = curPm(), e = curE()
+    if (!mode) mode = e && (e.strokes.length || e.texts.length) ? 'add' : 'page'
+    const cur = mode === 'note' ? (TPL[st.settings.lastStyle] ? st.settings.lastStyle : 'lined') : styleOf(pm)
+    const urls = previews()
+    const el = openSheet(`<div class="ghead"><h3>${mode === 'note' ? 'New note' : 'Page style'}</h3>${mode === 'note' ? '' : seg('gmode', [['add', 'Add a new page'], ['page', 'Change this page']], mode)}</div>` +
+      GROUPS.map((g) => `<div class="lab">${g}</div><div class="tgrid">${TPLS.filter((t) => t.group === g).map((t) => `<button class="tile${t.id === cur ? ' sel' : ''}" data-style="${t.id}"><img alt="" src="${urls[t.id]}"><span>${esc(t.name)}</span></button>`).join('')}</div>`).join(''), true)
+    el.classList.add('gallery')
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return
+      if (b.parentElement.dataset.g === 'gmode') { mode = b.dataset.v; for (const x of b.parentElement.children) x.classList.toggle('on', x === b); return }
+      if (!b.dataset.style) return
+      closeSheet()
+      if (mode === 'note') newNote(b.dataset.style)
+      else if (mode === 'add') addPage(b.dataset.style)
+      else setStyle(b.dataset.style)
+    })
+  }
+  function clearPage() {
+    commitEdit()
+    const e = curE(); if (!e || (!e.strokes.length && !e.texts.length)) return
+    const action = { t: 'erase', items: [], titems: [] }
+    for (let i = e.strokes.length - 1; i >= 0; i--) action.items.push({ s: e.strokes[i], i })
+    for (let i = e.texts.length - 1; i >= 0; i--) action.titems.push({ x: e.texts[i], i })
+    e.strokes = []; e.texts = []
+    e.undo.push(action); e.redo = []; clearSel(); markDirty(e); renderNow(); updateBar()
+    toast('Page cleared. Undo brings it back.')
+  }
+  async function deletePage() {
+    const n = curNote(), pm = curPm(); if (!n || !pm) return
+    if (n.pages.length === 1) { clearPage(); return }
+    const idx = st.pageIdx
+    dirtyPages.delete(pm.id)
+    try {
+      await updateNote(n.id, (m) => { m.pages = m.pages.filter((p) => p.id !== pm.id); m.updated = now(); return m })
+      for (const id of [pm.file, pm.png, pm.moonPng]) if (id) O.files.remove(id).catch(() => {})
+      cache.delete(pm.id)
+      goPage(Math.max(0, idx - 1))
+      toast('Page deleted')
+    } catch (err) { toast('Could not delete the page: ' + err.message) }
+  }
+  async function deleteNote() {
+    const n = curNote(); if (!n) return
+    for (const p of n.pages) dirtyPages.delete(p.id)
+    thumbsDue.delete(n.id)
+    try {
+      if (O.data.commit) await O.data.commit({ remove: ['n:' + n.id] }); else await O.data.set('n:' + n.id, null)
+      for (const p of n.pages) { for (const id of [p.file, p.png, p.moonPng]) if (id) O.files.remove(id).catch(() => {}); cache.delete(p.id) }
+      if (n.thumb) O.files.remove(n.thumb).catch(() => {})
+      st.notes.delete(n.id)
+      st.noteId = null; show('list'); renderList()
+      if (O.toast) O.toast('Note deleted').catch(() => {})
+    } catch (err) { toast('Could not delete the note: ' + err.message) }
+  }
+
+  // export
+  async function exportPage() {
+    commitEdit()
+    const n = curNote(), pm = curPm(), e = curE(); if (!pm || !e) return
+    toast('Making the picture…')
+    try {
+      await flush()
+      const blob = await renderPng(e, pm, 2000, tone())
+      const name = `${(n.title || 'Note').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Note'} - page ${st.pageIdx + 1}.png`
+      const f = await O.files.put(blob, { name, type: 'image/png' })
+      let old = null
+      await updateNote(n.id, (m) => { const q = m.pages.find((x) => x.id === pm.id); if (!q) return null; old = q.png || null; q.png = f.id; return m })
+      pm.png = f.id
+      if (old && old !== f.id) O.files.remove(old).catch(() => {})
+      const r = await O.save(f.id, { name })
+      toast(r && r.status === 'saved' ? 'Saved' : 'Not saved')
+    } catch (err) { toast('Could not save the picture: ' + ((err && err.message) || err)) }
+  }
+
+  // ---------- Typed text and saved transcripts
+  function showTyped() {
+    commitEdit()
+    const pm = curPm(), e = curE()
+    const typed = e ? typedOf(e) : ''
+    const transcript = typeof pm?.text === 'string' ? pm.text : ''
+    const content = typed && transcript && typed !== transcript ? typed + '\n\nSaved transcript\n' + transcript : typed || transcript
+    if (!content) return
+    const el = openSheet(`<h3>Typed text · page ${st.pageIdx + 1}</h3><div class="typed selectable" id="typedText">${esc(content)}</div><div class="btns"><button class="btn acc" data-a="copy">${svg('copy')}Copy</button></div>`, true)
+    el.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-a="copy"]'); if (!b) return
+      try { await navigator.clipboard.writeText(content); b.innerHTML = svg('copy') + 'Copied' }
+      catch (_) { const r = document.createRange(); r.selectNodeContents($('typedText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.innerHTML = svg('copy') + 'Selected: copy it' }
+    })
+  }
+  $('typedBtn').innerHTML = svg('text')
+  $('typedBtn').addEventListener('click', showTyped)
+  $('backBtn').innerHTML = svg('back')
+  $('undoBtn').innerHTML = svg('undo')
+  $('redoBtn').innerHTML = svg('redo')
+  $('moreBtn').innerHTML = svg('more')
+  $('prevPage').innerHTML = svg('back')
+  $('nextPage').innerHTML = svg('next')
+  $('addPage').innerHTML = svg('plus')
+  $('tplBtn').innerHTML = svg('layout')
+
+  // ---------- Apple Pencil double-tap and squeeze, passed on by Orbit's iPad app.
+  // Shape: { type: 'orbit:pencil', kind: 'tap' | 'squeeze', preferred, phase?, at }, as a message into this frame
+  // or through orbit.on('pencil', fn). Everything about the event's name and shape lives here.
+  const PREFERRED = { switchEraser: 'eraser', switchPrevious: 'last', showColorPalette: 'ink', showInkAttributes: 'ink', runSystemShortcut: 'off', ignore: 'off' }
+  const pencilSeenAt = new Map()
+  let squeezeT = 0, squeezeDone = false
+  function pencilEvent(ev) {
+    if (!ev || (ev.kind !== 'tap' && ev.kind !== 'squeeze')) return
+    // The same gesture may arrive both ways: once is enough.
+    const key = `${ev.kind}|${ev.phase || ''}|${ev.at || ''}|${ev.preferred || ''}`, t = now()
+    for (const [k, at] of pencilSeenAt) if (t - at > 3000) pencilSeenAt.delete(k)
+    if (pencilSeenAt.has(key) && (ev.at || t - pencilSeenAt.get(key) < 250)) return
+    pencilSeenAt.set(key, t)
+    // A squeeze acts once: when it ends, or soon after it begins if no end comes.
+    if (ev.kind === 'squeeze' && ev.phase) {
+      if (ev.phase === 'began') { squeezeDone = false; clearTimeout(squeezeT); squeezeT = setTimeout(() => { if (!squeezeDone) { squeezeDone = true; pencilAct(ev) } }, 1200); return }
+      if (ev.phase === 'changed') return
+      if (ev.phase === 'ended') { clearTimeout(squeezeT); if (squeezeDone) return; squeezeDone = true }
+    }
+    pencilAct(ev)
+  }
+  let beforeEraser = null
+  function pencilAct(ev) {
+    if (!st.noteId || $('editor').hidden || document.visibilityState === 'hidden') return
+    const mode = st.settings.pencilTap || 'follow'
+    const what = mode === 'follow' ? (PREFERRED[ev.preferred] || 'eraser') : mode
+    if (what === 'off') return
+    if (what === 'ink') { commitEdit(); openInk(); return }
+    const cur = curTool()
+    let next
+    if (what === 'last') next = lastTool && lastTool !== cur ? lastTool : cur === 'pen' ? 'eraser' : 'pen'
+    else next = cur === 'eraser' ? (beforeEraser || lastTool || 'pen') : 'eraser'
+    if (next === 'eraser' && cur !== 'eraser') beforeEraser = cur
+    closeSheet()
+    setTool(next)
+    toast(toolName(next))
+  }
+  addEventListener('message', (ev) => { if (ev.source !== parent) return; const d = ev.data; if (d && d.type === 'orbit:pencil') pencilEvent(d) })
+  if (typeof O.on === 'function') { try { O.on('pencil', pencilEvent) } catch (_) {} }
+
+  // ---------- changes to saved notes and settings
+  async function onKeys(change) {
+    const keys = change && change.keys
+    if (!keys) { ingestAll((await O.data.all()) || {}); return }
+    for (const k of keys) {
+      if (k.startsWith('n:')) {
+        const v = await O.data.get(k), id = k.slice(2)
+        if (v && v.id) st.notes.set(id, v); else st.notes.delete(id)
+      } else if (k === 'settings') {
+        const v = await O.data.get('settings'); if (v) mergeSettings(v)
+      }
+    }
+    refreshAfterChange()
+  }
+  function ingestAll(all) {
+    const seen = new Set()
+    for (const [k, v] of Object.entries(all)) if (k.startsWith('n:') && v && v.id) { st.notes.set(v.id, v); seen.add(v.id) }
+    for (const id of [...st.notes.keys()]) if (!seen.has(id) && id !== st.noteId) st.notes.delete(id)
+    if (all.settings) mergeSettings(all.settings)
+    refreshAfterChange()
+  }
+  function mergeSettings(v) { st.settings = { ...st.settings, ...v, finger: { ...st.settings.finger, ...(v.finger || {}) }, tools: { ...(st.settings.tools || {}), ...(v.tools || {}) } } }
+  function refreshAfterChange() {
+    if (!$('list').hidden) renderList()
+    if (!st.noteId) return
+    const n = curNote()
+    if (!n) { st.noteId = null; editing = null; show('list'); renderList(); return }
+    if (document.activeElement !== $('title')) $('title').value = n.title || ''
+    st.pageIdx = clamp(st.pageIdx, 0, n.pages.length - 1)
+    const pm = curPm(), e = cache.get(pm.id)
+    if (e && e.ready && !e.dirty && !act && !editing && (pm.file || null) !== e.loadedFrom) ensureLoaded(pm).then(() => renderNow())
+    else if (!act) renderNow()
+    updateBar()
+    if (!act) buildTools()
+  }
+
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { commitEdit(); commitTitle(); flush(true) } })
+  addEventListener('pagehide', () => flush(true))
+  // Orbit switched between light and dark: paper set to Match Orbit follows it.
+  const scheme = matchMedia('(prefers-color-scheme: light)')
+  const onScheme = () => { accentCache = ''; if (st.noteId && !act) { buildTools(); renderNow(); styleEditor() } }
+  if (scheme.addEventListener) scheme.addEventListener('change', onScheme); else if (scheme.addListener) scheme.addListener(onScheme)
+
+  async function boot() {
+    document.body.classList.toggle('phone', phoneLayout())
+    try {
+      ingestAll((await O.data.all()) || {})
+    } catch (err) {
+      console.warn('Pen Notes: could not load saved notes', err)
+      toast('Could not load your saved notes. Reopen Pen Notes to try again.')
+    }
+    renderList(); show('list')
+    if (O.data.onKeys) O.data.onKeys((c) => { onKeys(c).catch((err) => console.warn(err)) })
+    else if (O.onChange) O.onChange((d) => ingestAll(d || {}))
+  }
+
+  boot()
+})()
+</script>
+</body>
+</html>
